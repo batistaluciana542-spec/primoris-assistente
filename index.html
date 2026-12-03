@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070812">
-<meta name="description" content="ORION — Assistente Pessoal Futurista">
-<title>ORION — Assistente Pessoal</title>
+<meta name="theme-color" content="#07111f">
+<meta name="description" content="ORION — Plataforma inteligente para gestão jurídica e rotina profissional">
+<title>ORION | Legal Office</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -844,6 +844,67 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
  .global-chat-live{display:none}
  .global-chat-name-button{max-width:150px}
 }</style>
+
+<style id="orion-legal-premium-theme">
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700;800&display=swap');
+:root{
+ --bg:#07111f!important;--panel:#0c1a2b!important;--panel2:#102238!important;
+ --line:rgba(201,166,91,.22)!important;--text:#f4f0e7!important;
+ --muted:#a9b2bd!important;--cyan:#d4b36a!important;--pink:#e2c98e!important;
+ --violet:#a88c55!important;--green:#9bb89b!important;
+ --danger:#d98282!important;--shadow:0 22px 65px rgba(0,0,0,.38)!important;
+ --legal-gold:#c9a65b;--legal-gold-light:#ead7a4;--legal-navy:#07111f;
+}
+html,body{background:#07111f!important;color:#f4f0e7!important;font-family:'DM Sans',system-ui,sans-serif!important}
+body{background:radial-gradient(ellipse at 75% 0%,rgba(201,166,91,.09),transparent 32%),linear-gradient(145deg,#07111f 0%,#0a1929 55%,#07111f 100%)!important}
+body:before{background-image:linear-gradient(rgba(201,166,91,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(201,166,91,.025) 1px,transparent 1px)!important;background-size:44px 44px!important}
+h1,h2,h3,.clock,.stat,.os-name,.os-tile strong{font-family:'Playfair Display',Georgia,serif!important;letter-spacing:.01em!important}
+h1{font-weight:600!important}
+.sidebar{background:rgba(5,15,27,.97)!important;border-right:1px solid rgba(201,166,91,.24)!important;box-shadow:12px 0 40px rgba(0,0,0,.18)!important}
+.logo{padding-bottom:25px!important;border-bottom:1px solid rgba(201,166,91,.16)!important;margin-bottom:17px!important}
+.logo strong,.nav-brand-copy strong{font-family:'Playfair Display',Georgia,serif!important;color:#e5ca8a!important;background:none!important;-webkit-text-fill-color:#e5ca8a!important;letter-spacing:2px!important}
+.logo small,.nav-brand-copy small{color:#b9a77d!important;letter-spacing:1.6px!important}
+.nav-brand-mark,.dash-orbit-core{background:linear-gradient(145deg,#e8d29b,#a9853d)!important;color:#07111f!important;border:1px solid rgba(234,215,164,.7)!important;box-shadow:0 0 24px rgba(201,166,91,.18)!important}
+.nav-caption,.nav-group-title{color:#bda56e!important;letter-spacing:1.7px!important}
+.nav button,.mobilebar button{color:#c2c9d1!important}
+.nav button:hover,.nav button.active{color:#f8edcf!important;background:linear-gradient(90deg,rgba(201,166,91,.15),rgba(201,166,91,.035))!important;border-color:rgba(201,166,91,.25)!important;box-shadow:inset 3px 0 #c9a65b!important}
+.main{background:transparent!important}
+.top{border-bottom:1px solid rgba(201,166,91,.16)!important;padding-bottom:17px!important}
+.eyebrow,.badge,.nav-live,.status{color:#d7bd7e!important}
+.dot{background:#a7c2a3!important;box-shadow:0 0 10px rgba(167,194,163,.55)!important}
+.hero,.card,.skill-card,.dev-stat,.item,.finance-entry,.memory-item,.movement-item,.event-card{
+ background:linear-gradient(145deg,rgba(16,34,53,.96),rgba(9,24,40,.96))!important;
+ border-color:rgba(201,166,91,.19)!important;box-shadow:0 14px 38px rgba(0,0,0,.2)!important
+}
+.card:hover,.skill-card:hover,.os-tile:hover{border-color:rgba(224,195,126,.55)!important;box-shadow:0 16px 38px rgba(201,166,91,.08)!important}
+.dash-hero,.os-shell,.climate-hero,.global-chat-card{
+ background:radial-gradient(circle at 85% 10%,rgba(201,166,91,.13),transparent 30%),linear-gradient(135deg,#10243a,#091827 72%)!important;
+ border-color:rgba(201,166,91,.3)!important;box-shadow:0 24px 70px rgba(0,0,0,.3)!important
+}
+.dash-kicker,.dash-status-row span,.dash-card-head,.os-footer,.event-meta{color:#d4bd87!important}
+.dash-btn,.btn,.finance-actions button,.global-chat-send,.global-chat-name-button{
+ background:linear-gradient(135deg,rgba(201,166,91,.18),rgba(144,111,52,.12))!important;
+ border:1px solid rgba(201,166,91,.42)!important;color:#f4e6c1!important;
+ box-shadow:0 5px 18px rgba(0,0,0,.14)!important
+}
+.btn.primary,.dash-btn.dash-primary{background:linear-gradient(135deg,#b89550,#80632f)!important;color:#101a25!important;border-color:#e2c98e!important}
+.btn.danger{border-color:rgba(217,130,130,.4)!important;color:#e7a0a0!important}
+input,textarea,select{background:#081625!important;color:#f4f0e7!important;border-color:rgba(201,166,91,.22)!important}
+input:focus,textarea:focus,select:focus{border-color:#c9a65b!important;box-shadow:0 0 0 3px rgba(201,166,91,.1)!important}
+.bubble.ai{background:#102238!important;border-color:rgba(201,166,91,.2)!important}
+.bubble.user{background:linear-gradient(135deg,#82683b,#4e493c)!important;border-color:rgba(234,215,164,.25)!important}
+.mobilebar{background:rgba(5,15,27,.97)!important;border-color:rgba(201,166,91,.25)!important}
+.mobilebar button.active{background:rgba(201,166,91,.16)!important;color:#f4e6c1!important}
+.toast{background:#102238!important;border-color:rgba(201,166,91,.3)!important}
+.finance-card{background:linear-gradient(145deg,#11263b,#0a1929)!important;border-color:rgba(201,166,91,.24)!important;box-shadow:0 0 28px rgba(201,166,91,.045)!important}
+.finance-bar{background:linear-gradient(180deg,#ead7a4,#98743a)!important}
+.os-tile{background:rgba(255,255,255,.035)!important;border-color:rgba(201,166,91,.18)!important}
+.primoris-avatar{border-color:rgba(201,166,91,.65)!important;box-shadow:0 0 14px rgba(201,166,91,.2)!important}
+#primorisLaunchScreen{background:radial-gradient(circle at 50% 45%,rgba(201,166,91,.14),transparent 25%),radial-gradient(circle at 50% 58%,rgba(201,166,91,.08),transparent 42%),#07111f!important}
+#primorisSpeakingOverlay{background:radial-gradient(circle at center,rgba(25,34,43,.94),rgba(2,8,15,.99) 72%)!important}
+.primoris-voice-close{border-color:rgba(201,166,91,.5)!important}
+@media(max-width:900px){.mobilebar{backdrop-filter:blur(22px)!important}}
+</style>
 </head>
 <body>
 <style id="primoris-launch-v2">
@@ -933,7 +994,7 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
 <aside class="sidebar">
   <div class="logo">
     <div class="nav-brand-mark">P</div>
-    <div class="nav-brand-copy"><strong>ORION</strong><small>PERSONAL CORE // v4.0</small></div>
+    <div class="nav-brand-copy"><strong>ORION</strong><small>LEGAL OFFICE // INTELIGÊNCIA</small></div>
   </div>
 
   <div class="nav-caption">NAVEGAÇÃO</div>
@@ -975,16 +1036,16 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
 
 <main class="main">
   <header class="top">
-    <div><div class="eyebrow">SYSTEM // ONLINE</div><div class="status"><span class="dot"></span> ORION operacional</div></div>
+    <div><div class="eyebrow">LEGAL OFFICE // ONLINE</div><div class="status"><span class="dot"></span> ORION jurídico operacional</div></div>
     <div style="text-align:right"><div id="clock" class="clock">--:--:--</div><div id="date" class="date"></div></div>
   </header>
 
   <section id="page-home" class="page">
   <div class="dash-hero">
     <div class="dash-hero-main">
-      <div class="dash-kicker">ORION // CENTRAL</div>
-      <h1>Seu dia, <span>sob controle.</span></h1>
-      <p>Uma visão rápida do que importa agora. Menos caixas, menos ruído, mais informação útil.</p>
+      <div class="dash-kicker">ORION // LEGAL OFFICE</div>
+      <h1>Seu escritório, <span>sob controle.</span></h1>
+      <p>Uma visão clara da sua rotina profissional. Agenda, tarefas e informações essenciais em um só lugar.</p>
       <div class="dash-actions">
         <button class="dash-btn dash-primary" onclick="showPage('assistant')">✦ Falar com ORION</button>
         <button class="dash-btn" onclick="syncCalendar()">↻ Sincronizar agenda</button>
