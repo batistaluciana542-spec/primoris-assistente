@@ -1,0 +1,93 @@
+/* PRIMORIS | Identidade jurídica: editorial, sóbria e institucional.
+   Camada visual isolada. Não altera HTML, IDs, rotas ou lógica de módulos. */
+:root{
+  --bg:#f3f1ec;
+  --panel:#fffefa;
+  --panel2:#f8f6f1;
+  --line:#ddd8cc;
+  --text:#202b35;
+  --muted:#737b80;
+  --cyan:#a77b3e;
+  --pink:#a77b3e;
+  --violet:#34485a;
+  --green:#47765e;
+  --danger:#a34e4e;
+  --shadow:0 12px 34px rgba(30,39,46,.08);
+}
+html,body{background:#f3f1ec!important;color:#202b35!important}
+body{font-family:Inter,"Segoe UI",Arial,sans-serif!important;background:linear-gradient(180deg,#f7f5f0 0%,#efede7 100%)!important}
+body:before{display:none!important}
+.app{background:transparent}
+.sidebar{
+  background:#172635!important;color:#f5f2eb!important;
+  border-right:1px solid #263a4d!important;box-shadow:8px 0 28px rgba(23,38,53,.08)!important;
+  backdrop-filter:none!important
+}
+.logo strong,.nav-brand-copy strong{
+  background:none!important;-webkit-text-fill-color:#f5f0e6!important;color:#f5f0e6!important;
+  font-family:Georgia,"Times New Roman",serif!important;letter-spacing:1.4px!important
+}
+.logo small,.nav-brand-copy small{color:#c0b49f!important;letter-spacing:1.4px!important}
+.nav-caption,.nav-group-title{color:#a99c86!important}
+.nav button{color:#d4d9dc!important;border-radius:9px!important}
+.nav button .nav-ico{color:#c7b18c!important;border-color:rgba(220,202,169,.18)!important;background:rgba(255,255,255,.035)!important}
+.nav button:hover,.nav button.active{
+  color:#fff!important;background:rgba(190,157,103,.16)!important;
+  border-color:rgba(211,184,137,.24)!important;box-shadow:inset 3px 0 #c6a875!important
+}
+.nav button.active .nav-ico{color:#172635!important;background:#c6a875!important;border-color:#c6a875!important;box-shadow:none!important}
+.nav-live{color:#dfc99f!important;border-color:#7b6b52!important;background:transparent!important}
+.main{color:#202b35!important}
+.eyebrow{color:#927044!important;font-family:Inter,"Segoe UI",sans-serif!important;letter-spacing:1.5px!important}
+h1,h2,h3,.clock,.stat,.os-name,.os-tile strong,.finance-card strong,.dev-stat strong{
+  color:#203447!important;font-family:Georgia,"Times New Roman",serif!important;letter-spacing:0!important
+}
+h1{font-weight:600!important}h2{font-weight:600!important}
+.muted,.date,.item small{color:#737b80!important}
+.hero,.card,.item,.skill-card,.dev-stat,.backup-status,.os-shell,.finance-card{
+  color:#263440!important;background:#fffefa!important;border:1px solid #ded9ce!important;
+  box-shadow:var(--shadow)!important;border-radius:13px!important
+}
+.hero{background:linear-gradient(135deg,#fffefa,#f7f4ed)!important}
+.hero:after,.os-shell:after,.finance-card:before{display:none!important}
+.card:hover,.skill-card:hover,.os-tile:hover{transform:translateY(-1px)!important;border-color:#c6a875!important;box-shadow:0 12px 28px rgba(30,39,46,.10)!important}
+.badge{color:#765b32!important;background:#f5efe3!important;border-color:#e2d4ba!important}
+.btn{
+  color:#fff!important;background:#24394c!important;border:1px solid #24394c!important;
+  border-radius:9px!important;box-shadow:none!important
+}
+.btn:hover,.btn.primary{background:#a17b48!important;border-color:#a17b48!important}
+.btn.danger{color:#994b4b!important;background:#fff!important;border-color:#d9baba!important}
+input,textarea,select{
+  color:#263440!important;background:#fff!important;border:1px solid #d8d3c9!important;border-radius:9px!important
+}
+input:focus,textarea:focus,select:focus{border-color:#a17b48!important;box-shadow:0 0 0 3px rgba(161,123,72,.12)!important}
+.chat{background:transparent!important}
+.bubble{border-radius:12px!important;line-height:1.55!important}
+.bubble.ai{color:#263440!important;background:#fffefa!important;border:1px solid #e0dbd1!important}
+.bubble.user{color:#fff!important;background:#344b60!important;border:1px solid #344b60!important}
+.primoris-avatar{border:1px solid #c6a875!important;box-shadow:none!important}
+.mobilebar{
+  background:#172635!important;border:1px solid #34495b!important;box-shadow:0 12px 28px rgba(23,38,53,.2)!important
+}
+.mobilebar button{color:#d4d9dc!important}
+.mobilebar button.active{color:#fff!important;background:rgba(198,168,117,.22)!important}
+.toast{color:#263440!important;background:#fffefa!important;border:1px solid #ded9ce!important}
+.status{color:#47765e!important}.dot{background:#47765e!important;box-shadow:none!important}
+.finance-card{background:#fffefa!important}
+.finance-card span{color:#737b80!important}
+.os-shell{background:#fffefa!important}
+.os-name{background:none!important;-webkit-text-fill-color:#203447!important}
+.os-tile{background:#f8f6f1!important;border:1px solid #e1dbcf!important;border-radius:12px!important}
+.os-tile strong{color:#203447!important}
+.os-tile small{color:#737b80!important}
+#primorisSpeakingOverlay{background:rgba(23,38,53,.94)!important;backdrop-filter:blur(8px)!important}
+.primoris-voice-close{border-color:#c6a875!important;background:#24394c!important;box-shadow:none!important}
+.primoris-speaking-orb{box-shadow:0 0 0 1px rgba(198,168,117,.3)!important}
+.primoris-speaking-orb:before,.primoris-speaking-orb:after{opacity:.35!important}
+.primoris-speaking-label{text-shadow:none!important;color:#f4eee2!important}
+@media(max-width:900px){
+ .sidebar{background:#172635!important}
+ .nav-menu-button{background:#172635!important;border-color:#9e835b!important;box-shadow:none!important}
+ .nav-menu-button span{background:#d4bd91!important;box-shadow:none!important}
+}
