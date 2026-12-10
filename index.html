@@ -93,14 +93,14 @@ aside{display:flex;flex-direction:column;gap:14px;min-width:0;padding-top:12px}
 const $=id=>document.getElementById(id),orb=$('orb'),state=$('state'),desc=$('stateDesc'),messages=$('messages'),activities=$('activityList');
 let mode='idle',recognition=null,listening=false,speaking=false,activityTotal=0,utterance=null,autoVoice=false,voiceRestartTimer=null,wakeArmed=false,wakeTimer=null,suppressRecognitionEnd=false;
 const WAKE_WORD='primoris';
-function normalizeVoice(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
+function normalizeVoice(s){return String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\\s+/g,' ').trim()}
 function handleWakePhrase(raw){
  const phrase=normalizeVoice(raw);
  if(!phrase)return;
  if(wakeArmed){wakeArmed=false;clearTimeout(wakeTimer);ask(raw.trim());return}
- const at=phrase.search(/\bprimor(?:is|arys|oris|ores)\b/);
+ const at=phrase.indexOf(WAKE_WORD);
  if(at<0)return;
- const wakeMatch=phrase.match(/\bprimor(?:is|arys|oris|ores)\b/);const command=phrase.slice(at+wakeMatch[0].length).trim();
+ const command=phrase.slice(at+WAKE_WORD.length).trim();
  if(command){ask(command);return}
  wakeArmed=true;clearTimeout(wakeTimer);setMode('listening','Palavra de ativação reconhecida. Pode falar seu comando.');addActivity('PRIMORIS ativado','Aguardando seu comando de voz.','◉');
  wakeTimer=setTimeout(()=>{wakeArmed=false;if(autoVoice&&!speaking)setMode('listening','Em espera. Diga “Primoris” para iniciar.');},10000);
@@ -109,79 +109,24 @@ const labels={idle:['EM ESPERA','Sistema pronto para receber sua solicitação.'
 function setMode(next,detail){mode=next;orb.className='orb-wrap '+(next==='idle'?'':next);state.textContent=labels[next][0];desc.textContent=detail||labels[next][1];$('voiceModeLabel').textContent=next==='listening'?'OUVINDO VOCÊ':next==='processing'?'ANALISANDO PEDIDO':next==='speaking'?'PRIMORIS FALANDO':autoVoice?'ESCUTA AUTOMÁTICA':'MICROFONE PAUSADO';$('voiceModeHint').textContent=next==='listening'?'Pode falar. Estou ouvindo.':next==='speaking'?'A escuta retorna quando a resposta terminar.':autoVoice?'Microfone pronto · fale naturalmente':'Toque no microfone para retomar';$('mic').setAttribute('aria-label',autoVoice?'Pausar escuta':'Ativar escuta');}
 function addActivity(title,detail,icon='•'){if(activities.querySelector('.empty'))activities.innerHTML='';const el=document.createElement('div');el.className='activity';const ic=document.createElement('div');ic.className='activity-icon';ic.textContent=icon;const body=document.createElement('div');const strong=document.createElement('strong');strong.textContent=title;const small=document.createElement('span');small.textContent=detail;body.append(strong,small);el.append(ic,body);activities.prepend(el);activityTotal++;$('activityCount').textContent=activityTotal+' evento'+(activityTotal===1?'':'s');while(activities.children.length>8)activities.lastElementChild.remove()}
 function addMessage(text,who){if(messages.querySelector('.empty'))messages.innerHTML='';const el=document.createElement('div');el.className='msg '+who;el.textContent=text;messages.append(el);messages.scrollTop=messages.scrollHeight}
-function stopSpeech(){if(ttsAudio){ttsAudio.pause();ttsAudio.currentTime=0;}speaking=false;ttsLevel=0;$('stop').disabled=true;if(mode==='speaking')setMode('idle')}
+function stopSpeech(){if('speechSynthesis'in window)window.speechSynthesis.cancel();speaking=false;$('stop').disabled=true;if(mode==='speaking')setMode('idle')}
 function resumeAutoListening(){if(!autoVoice||speaking||listening||mode==='processing')return;clearTimeout(voiceRestartTimer);voiceRestartTimer=setTimeout(()=>{if(autoVoice&&!listening&&!speaking&&mode!=='processing')startListening(true)},500)}
-let ttsAudio=null,ttsContext=null,ttsAnalyser=null,ttsData=null,ttsLevel=0;
-async function speak(text){
- if(listening&&recognition){suppressRecognitionEnd=true;try{recognition.stop()}catch{}}
- if(ttsAudio){try{ttsAudio.pause();ttsAudio.src=''}catch{}}
- speaking=true;$('stop').disabled=false;setMode('speaking','Preparando áudio da voz configurada.');
- try{
-  const response=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
-  if(!response.ok){let info={};try{info=await response.json()}catch{}throw new Error(info.details||info.error||'A voz configurada não respondeu.');}
-  const blob=await response.blob();
-  const audioUrl=URL.createObjectURL(blob);
-  ttsAudio=new Audio(audioUrl);
-  ttsAudio.preload='auto';
-  const AC=window.AudioContext||window.webkitAudioContext;
-  if(AC){
-   if(!ttsContext)ttsContext=new AC();
-   if(ttsContext.state==='suspended')await ttsContext.resume();
-   ttsAnalyser=ttsContext.createAnalyser();ttsAnalyser.fftSize=256;
-   ttsData=new Uint8Array(ttsAnalyser.fftSize);
-   const source=ttsContext.createMediaElementSource(ttsAudio);
-   source.connect(ttsAnalyser);ttsAnalyser.connect(ttsContext.destination);
-  }
-  ttsAudio.onplay=()=>{speaking=true;setMode('speaking','Respondendo pela voz configurada.');};
-  ttsAudio.onended=()=>{URL.revokeObjectURL(audioUrl);speaking=false;ttsLevel=0;$('stop').disabled=true;setMode('idle','Em espera. Diga “Primoris” para iniciar.');suppressRecognitionEnd=false;resumeAutoListening();};
-  ttsAudio.onerror=()=>{URL.revokeObjectURL(audioUrl);speaking=false;ttsLevel=0;$('stop').disabled=true;setMode('idle','Não foi possível reproduzir a resposta de voz.');suppressRecognitionEnd=false;resumeAutoListening();};
-  await ttsAudio.play();
- }catch(err){
-  speaking=false;ttsLevel=0;$('stop').disabled=true;
-  addActivity('Falha na voz configurada',err.message,'!');
-  setMode('idle','Resposta em texto disponível. Verifique a configuração do ElevenLabs.');
-  suppressRecognitionEnd=false;resumeAutoListening();
- }
-}
+function speak(text){if(!('speechSynthesis'in window)){setMode('idle','Resposta exibida. Áudio não disponível neste navegador.');resumeAutoListening();return}if(listening&&recognition){suppressRecognitionEnd=true;try{recognition.stop()}catch{}}if('speechSynthesis'in window)window.speechSynthesis.cancel();speaking=false;utterance=new SpeechSynthesisUtterance(text);utterance.lang='pt-BR';utterance.rate=1;utterance.onstart=()=>{speaking=true;$('stop').disabled=false;setMode('speaking')};utterance.onend=()=>{speaking=false;$('stop').disabled=true;setMode('idle','Em espera. Diga “Primoris” para iniciar.');suppressRecognitionEnd=false;resumeAutoListening()};utterance.onerror=()=>{speaking=false;$('stop').disabled=true;setMode('idle','Em espera. Diga “Primoris” para iniciar.');suppressRecognitionEnd=false;resumeAutoListening()};window.speechSynthesis.speak(utterance)}
 async function ask(text){const q=text.trim();if(!q)return;if(listening&&recognition){suppressRecognitionEnd=true;try{recognition.stop()}catch{}}addMessage(q,'user');$('prompt').value='';$('send').disabled=true;setMode('processing');addActivity('Solicitação recebida',q.slice(0,100),'↗');try{const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,context:{},provider:'auto'})});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.details||data.error||'Não foi possível obter resposta.');const answer=String(data.text||'').trim();if(!answer)throw new Error('A IA retornou uma resposta vazia.');addMessage(answer,'ai');addActivity('Resposta gerada',data.provider?('Provedor: '+data.provider+(data.model?' · '+data.model:'')):'Resposta recebida da IA.','✧');speak(answer)}catch(err){const message='Não consegui responder agora: '+err.message;addMessage(message,'ai');addActivity('Falha na solicitação',err.message,'!');setMode('idle','Não consegui concluir. Diga “Primoris” para tentar novamente.');suppressRecognitionEnd=false;resumeAutoListening()}finally{$('send').disabled=false}}
 $('form').addEventListener('submit',e=>{e.preventDefault();ask($('prompt').value)});
-$('stop').addEventListener('click',()=>{if(ttsAudio){ttsAudio.pause();ttsAudio.currentTime=0;}speaking=false;ttsLevel=0;$('stop').disabled=true;setMode('idle','Em espera. Diga “Primoris” para iniciar.');resumeAutoListening()});
+$('stop').addEventListener('click',()=>{if('speechSynthesis'in window)window.speechSynthesis.cancel();speaking=false;$('stop').disabled=true;setMode('idle','Em espera. Diga “Primoris” para iniciar.');resumeAutoListening()});
 $('clear').addEventListener('click',()=>{messages.innerHTML='<div class="empty">Sua conversa aparecerá aqui.</div>';});
-async async function startListening(automatic=false){
+function startListening(automatic=false){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){autoVoice=false;addActivity('Reconhecimento não suportado','Abra o PRIMORIS no Google Chrome atualizado para usar o microfone.','!');setMode('idle','Este navegador não oferece reconhecimento de voz.');return}
+ if(!SR){autoVoice=false;addActivity('Voz indisponível','Este navegador não oferece reconhecimento de voz.','!');setMode('idle','Reconhecimento de voz não suportado.');return}
  if(listening)return;
  if(!automatic)autoVoice=true;
- setMode('idle','Solicitando acesso ao microfone…');
- try{
-  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
-   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-   stream.getTracks().forEach(track=>track.stop());
-  }
-  recognition=new SR();
-  recognition.lang='pt-BR';recognition.interimResults=true;recognition.continuous=true;
-  recognition.onstart=()=>{listening=true;$('mic').classList.add('active');$('mic').textContent='Ⅱ';setMode('listening','Estou ouvindo. Diga “Primoris” para ativar o comando.');if(!automatic)addActivity('Microfone ativo','Permissão concedida e reconhecimento iniciado.','◉')};
-  recognition.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)handleWakePhrase(e.results[i][0].transcript);}};
-  recognition.onerror=e=>{
-   const messages={
-    'not-allowed':'Permissão do microfone negada. Libere o microfone nas permissões do navegador.',
-    'service-not-allowed':'O navegador bloqueou o serviço de reconhecimento de voz.',
-    'audio-capture':'Nenhum microfone disponível para o navegador.',
-    'no-speech':'Nenhuma fala foi detectada. Tente falar mais perto do microfone.',
-    'network':'Falha de rede no serviço de reconhecimento de voz.',
-    'language-not-supported':'O reconhecimento em português não está disponível neste navegador.'
-   };
-   autoVoice=false;listening=false;$('mic').classList.remove('active');$('mic').textContent='🎙';
-   const detail=messages[e.error]||('Falha no reconhecimento: '+e.error);
-   addActivity('Falha ao ouvir',detail,'!');setMode('idle',detail);
-  };
-  recognition.onend=()=>{listening=false;$('mic').classList.remove('active');$('mic').textContent='🎙';if(suppressRecognitionEnd){suppressRecognitionEnd=false;return}if(autoVoice&&!speaking&&mode!=='processing')resumeAutoListening()};
-  recognition.start();
- }catch(e){
-  autoVoice=false;listening=false;$('mic').classList.remove('active');$('mic').textContent='🎙';
-  const detail=e&&e.name==='NotAllowedError'?'Permissão do microfone negada. Libere o acesso nas configurações do site.':(e&&e.message)||'Não foi possível iniciar o microfone.';
-  addActivity('Microfone não iniciou',detail,'!');setMode('idle',detail);
- }
+ recognition=new SR();recognition.lang='pt-BR';recognition.interimResults=true;recognition.continuous=true;
+ recognition.onstart=()=>{listening=true;$('mic').classList.add('active');$('mic').textContent='Ⅱ';setMode('listening','Em espera. Diga “Primoris” para iniciar.');if(!automatic)addActivity('Ativação por voz ligada','Agora só respondo depois de ouvir “Primoris”.','◉')};
+ recognition.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)handleWakePhrase(e.results[i][0].transcript);}};
+ recognition.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){autoVoice=false;addActivity('Microfone indisponível',e.error,'!');setMode('idle','Verifique a permissão do microfone e ative novamente.')}};
+ recognition.onend=()=>{listening=false;$('mic').classList.remove('active');$('mic').textContent='🎙';if(suppressRecognitionEnd){suppressRecognitionEnd=false;return}if(autoVoice&&!speaking&&mode!=='processing')resumeAutoListening()};
+ try{recognition.start()}catch(e){listening=false;autoVoice=false;setMode('idle','Toque no microfone para liberar o reconhecimento de voz.');}
 }
 $('mic').addEventListener('click',()=>{if(listening){autoVoice=false;try{recognition.stop()}catch{}setMode('idle','Escuta pausada. Toque para retomar.')}else{startListening()}});
 function closeMenu(){ $('menuDrawer').classList.remove('open');$('menuBackdrop').classList.remove('open');$('menuDrawer').setAttribute('aria-hidden','true');$('menuToggle').setAttribute('aria-expanded','false');document.body.style.overflow='';}
@@ -190,57 +135,7 @@ $('menuToggle').addEventListener('click',openMenu);$('menuClose').addEventListen
 const canvas=$('particles'),ctx=canvas.getContext('2d');let w=0,h=0,t=0,level=0,target=0;
 function resize(){const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);w=rect.width;h=rect.height;canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
 new ResizeObserver(resize).observe(canvas);resize();
-function draw(){
- requestAnimationFrame(draw);t+=.022;
- let audioPower=0;
- if(ttsAnalyser&&speaking&&ttsData){
-  ttsAnalyser.getByteTimeDomainData(ttsData);
-  let sum=0,peak=0;
-  for(let i=0;i<ttsData.length;i++){
-   const v=(ttsData[i]-128)/128;sum+=v*v;peak=Math.max(peak,Math.abs(v));
-  }
-  const rms=Math.sqrt(sum/ttsData.length);
-  const raw=Math.min(1,Math.max(rms*15,peak*.72));
-  ttsLevel+=(raw-ttsLevel)*(raw>ttsLevel?.72:.22);
-  audioPower=ttsLevel;
- }else{ttsLevel+=(0-ttsLevel)*.2;}
- const active=mode==='speaking';
- const idleMotion=mode==='idle'?.10:mode==='listening'?.22:mode==='processing'?.18:.12;
- target=active?Math.max(.12,audioPower):idleMotion+Math.sin(t*2.1)*.035;
- level+=(target-level)*(target>level?.32:.14);
- ctx.clearRect(0,0,w,h);const cx=w/2,cy=h/2;
- for(let ring=0;ring<9;ring++){
-  ctx.beginPath();
-  const base=w*(.205+ring*.020);
-  const speed=(ring%2?.95:-.78);
-  const phase=t*speed+ring*1.13;
-  for(let i=0;i<=280;i++){
-   const a=i/280*Math.PI*2;
-   const wave=Math.sin(a*3+phase)*(.035+level*.17)
-    +Math.sin(a*5-phase*1.45)*(.022+level*.13)
-    +Math.cos(a*2+phase*.8)*(.025+level*.11)
-    +Math.sin(a*7+t*.7+ring)*(.008+level*.065);
-   const r=base*(1+wave);
-   const twist=phase*.12+Math.sin(t*.4+ring)*.025;
-   const x=cx+Math.cos(a+twist)*r;
-   const y=cy+Math.sin(a+twist)*r*(.70+Math.sin(phase*.45)*.07);
-   if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-  }
-  ctx.closePath();
-  ctx.strokeStyle='rgba(65,'+(164+ring*9)+',255,'+(.24+level*.62-ring*.013)+')';
-  ctx.lineWidth=(ring%3===0?1.7:1.05)+level*2.4;
-  ctx.shadowBlur=(ring%2?12:20)+level*34;
-  ctx.shadowColor='#27aaff';ctx.stroke();
- }
- ctx.shadowBlur=0;
- for(let i=0;i<64;i++){
-  const a=i/64*Math.PI*2+t*(i%2?.16:-.12);
-  const r=w*(.285+Math.sin(t*1.2+i*1.7)*.018)+level*25;
-  const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.74;
-  ctx.beginPath();ctx.arc(x,y,i%6===0?1.5+level*2.8:.8+level*1.5,0,Math.PI*2);
-  ctx.fillStyle='rgba(145,224,255,'+(.28+level*.68)+')';ctx.fill();
- }
-}
+function draw(){requestAnimationFrame(draw);t+=.012;target=mode==='speaking'?(Math.sin(t*9)*.22+.32):mode==='listening'?(Math.sin(t*4)*.08+.18):mode==='processing'?.13:.035;level+=(target-level)*.08;ctx.clearRect(0,0,w,h);const cx=w/2,cy=h/2;for(let ring=0;ring<7;ring++){ctx.beginPath();const base=w*(.235+ring*.018);const phase=t*(ring%2?.72:-.58)+ring*.83;for(let i=0;i<=240;i++){const a=i/240*Math.PI*2;const wave=Math.sin(a*3+phase)*(.025+level*.035)+Math.sin(a*5-phase*1.3)*(.014+level*.025)+Math.cos(a*2+phase*.7)*.018;const r=base*(1+wave);const tilt=.72+Math.sin(phase*.35)*.055;const x=cx+Math.cos(a+phase*.12)*r,y=cy+Math.sin(a+phase*.12)*r*tilt;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.closePath();ctx.strokeStyle='rgba(65,'+(164+ring*10)+',255,'+(.19+level*.65-ring*.012)+')';ctx.lineWidth=ring%3===0?1.55:.9;ctx.shadowBlur=ring%2?10:18;ctx.shadowColor='#27aaff';ctx.stroke()}ctx.shadowBlur=0;for(let i=0;i<42;i++){const a=i/42*Math.PI*2+t*(i%2?.105:-.075),r=w*(.285+Math.sin(t*.8+i*1.7)*.012)+level*9;const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.76;ctx.beginPath();ctx.arc(x,y,i%6===0?1.6:.85,0,Math.PI*2);ctx.fillStyle='rgba(145,224,255,'+(.2+level*.8)+')';ctx.fill()}}
 draw();
 function clock(){const d=new Date();$('clock').textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}clock();setInterval(clock,15000);
 fetch('/api/status').then(r=>r.json()).then(s=>{if(s.ok)addActivity('Conexão com o servidor','PRIMORIS conectado. '+(s.ai?'Provedor de IA configurado.':'Nenhum provedor de IA configurado.'),'✓')}).catch(()=>addActivity('Servidor não confirmado','Não foi possível consultar o status do servidor.','!'));
