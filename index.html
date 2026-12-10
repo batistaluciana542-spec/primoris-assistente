@@ -3,15 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#172b3d">
-<meta name="description" content="PRIMORIS — Assistente pessoal e espaço de trabalho">
-<title>PRIMORIS | Assistente Pessoal</title>
+<meta name="theme-color" content="#070812">
+<meta name="description" content="ORION — Assistente Pessoal Futurista">
+<title>ORION — Assistente Pessoal</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
-
 <style>
 :root{
   --bg:#070812;--panel:#0d1020;--panel2:#11152a;--line:rgba(126,147,255,.18);
@@ -548,7 +547,7 @@ input:focus,textarea:focus,select:focus{border-color:rgba(97,231,255,.5);box-sha
 .ai-eyebrow{font:700 9px Orbitron;letter-spacing:2px;color:#6f7b97}.ai-topbar h2{margin:3px 0 2px;font-size:24px;letter-spacing:-.5px}.ai-topbar p{margin:0;color:#737e99;font-size:12px}
 .ai-top-actions{display:flex;align-items:center;gap:8px}.ai-icon-btn,.ai-voice-btn,.ai-clear-btn{height:38px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025);color:#cbd2e3;border-radius:11px;padding:0 12px;font-weight:700}.ai-icon-btn{width:38px;padding:0;font-size:20px}.ai-voice-btn span{font-size:9px;color:#65e7a9;margin-right:5px}.ai-voice-btn:hover,.ai-icon-btn:hover,.ai-clear-btn:hover{border-color:rgba(97,231,255,.3);background:rgba(97,231,255,.05)}
 .ai-suggestions{display:flex;gap:8px;flex-wrap:wrap;padding:18px 0 8px}.ai-suggestions button{border:1px solid rgba(255,255,255,.075);background:#0c0f17;color:#aeb7cc;border-radius:20px;padding:8px 12px;font-size:11px}.ai-suggestions button:hover{color:#fff;border-color:rgba(97,231,255,.25);background:#101722}
-.ai-conversation{position:relative;flex:1;min-height:360px;display:flex;flex-direction:column;margin-top:8px;padding:20px 4px 10px;overflow:auto}.ai-conversation:has(#chat:empty)::after{content:'Pergunte, peça ou conte o que precisa.\A O PRIMORIS está pronto.';white-space:pre;display:block;margin:auto;text-align:center;color:#59647d;font-size:14px;line-height:1.8;opacity:.8}.ai-conversation > .primoris-ai-eye{position:absolute;left:50%;top:50%;width:clamp(170px,26vw,250px);margin:0;transform:translate(-50%,-52%);z-index:1;pointer-events:none}.ai-conversation > #chat{position:relative;z-index:2;margin-top:auto!important}.ai-conversation > #voiceStatus{position:relative;z-index:3;flex:0 0 auto}
+.ai-conversation{position:relative;flex:1;min-height:360px;display:flex;flex-direction:column;margin-top:8px;padding:20px 4px 10px;overflow:auto}.ai-conversation:has(#chat:empty)::after{content:'Pergunte, peça ou conte o que precisa.\A O ORION está pronto.';white-space:pre;display:block;margin:auto;text-align:center;color:#59647d;font-size:14px;line-height:1.8;opacity:.8}.ai-conversation > .primoris-ai-eye{position:absolute;left:50%;top:50%;width:clamp(170px,26vw,250px);margin:0;transform:translate(-50%,-52%);z-index:1;pointer-events:none}.ai-conversation > #chat{position:relative;z-index:2;margin-top:auto!important}.ai-conversation > #voiceStatus{position:relative;z-index:3;flex:0 0 auto}
 .primoris-ai-page #chat{width:100%;max-width:850px;margin:0 auto;padding:0 8px 20px}.primoris-ai-page #chat:empty{display:none}.primoris-ai-page .bubble{max-width:78%;border-radius:18px;padding:12px 15px;margin:8px 0;font-size:14px;line-height:1.55;box-shadow:none}.primoris-ai-page .bubble.ai{background:#10141d;border:1px solid rgba(255,255,255,.06);color:#dce2ee}.primoris-ai-page .bubble.user{margin-left:auto;background:linear-gradient(135deg,#173a43,#29203d);border:1px solid rgba(97,231,255,.12);color:#f5f7fc}
 .primoris-ai-page #voiceStatus{align-self:center;margin:6px 0 0;font-size:11px;color:#59647b;background:transparent}
 .ai-composer{width:100%;max-width:850px;margin:0 auto;padding-top:12px}.ai-composer-inner{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid rgba(255,255,255,.1);border-radius:18px;background:rgba(13,16,24,.96);box-shadow:0 16px 45px rgba(0,0,0,.28),0 0 0 1px rgba(255,255,255,.015);transition:border-color .18s,box-shadow .18s}.ai-composer-inner:focus-within{border-color:rgba(97,231,255,.28);box-shadow:0 18px 50px rgba(0,0,0,.3),0 0 0 3px rgba(97,231,255,.04)}.ai-composer input{flex:1!important;border:0!important;background:transparent!important;box-shadow:none!important;outline:none!important;height:44px;padding:0 7px!important;font-size:14px}.ai-composer input::placeholder{color:#59647b}.ai-mic,.ai-send{width:42px;height:42px;border-radius:13px;border:1px solid rgba(255,255,255,.07);display:grid;place-items:center}.ai-mic{background:rgba(255,255,255,.025);color:#9da8bd;font-size:16px}.ai-mic:hover{color:#fff;border-color:rgba(97,231,255,.25)}.ai-send{background:linear-gradient(135deg,#4ddff7,#7863ff);color:#fff;font-size:21px;font-weight:800;border:0;box-shadow:0 6px 18px rgba(97,120,255,.22)}.ai-send:hover{transform:translateY(-1px)}.ai-composer-meta{display:flex;justify-content:space-between;gap:12px;padding:8px 6px;color:#505a70;font-size:10px}
@@ -911,7 +910,7 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
       <div class="energy"></div>
       <div class="launch-core"></div>
       <div class="launch-final">
-        <div class="launch-title">PRIMORIS</div>
+        <div class="launch-title">ORION</div>
         <div class="launch-status">CARREGANDO<span class="launch-dots"></span></div>
         <div class="launch-progress" aria-hidden="true"></div>
       </div>
@@ -934,7 +933,7 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
 <aside class="sidebar">
   <div class="logo">
     <div class="nav-brand-mark">P</div>
-    <div class="nav-brand-copy"><strong>PRIMORIS</strong><small>ASSISTENTE PESSOAL</small></div>
+    <div class="nav-brand-copy"><strong>ORION</strong><small>PERSONAL CORE // v4.0</small></div>
   </div>
 
   <div class="nav-caption">NAVEGAÇÃO</div>
@@ -976,18 +975,18 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
 
 <main class="main">
   <header class="top">
-    <div><div class="eyebrow">PRIMORIS · AMBIENTE PESSOAL</div><div class="status"><span class="dot"></span> Sistema operacional</div></div>
+    <div><div class="eyebrow">SYSTEM // ONLINE</div><div class="status"><span class="dot"></span> ORION operacional</div></div>
     <div style="text-align:right"><div id="clock" class="clock">--:--:--</div><div id="date" class="date"></div></div>
   </header>
 
   <section id="page-home" class="page">
   <div class="dash-hero">
     <div class="dash-hero-main">
-      <div class="dash-kicker">PRIMORIS · VISÃO GERAL</div>
+      <div class="dash-kicker">ORION // CENTRAL</div>
       <h1>Seu dia, <span>sob controle.</span></h1>
       <p>Uma visão rápida do que importa agora. Menos caixas, menos ruído, mais informação útil.</p>
       <div class="dash-actions">
-        <button class="dash-btn dash-primary" onclick="showPage('assistant')">✦ Falar com o assistente</button>
+        <button class="dash-btn dash-primary" onclick="showPage('assistant')">✦ Falar com ORION</button>
         <button class="dash-btn" onclick="syncCalendar()">↻ Sincronizar agenda</button>
       </div>
     </div>
@@ -1091,7 +1090,7 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
       <div class="ai-identity">
         <div class="ai-mark"><span>✦</span></div>
         <div>
-          <div class="ai-eyebrow">PRIMORIS · ASSISTENTE</div>
+          <div class="ai-eyebrow">ORION AI</div>
           <h2>Como posso ajudar?</h2>
           <p>Converse, organize tarefas, consulte seus dados ou peça uma ação.</p>
         </div>
@@ -1111,10 +1110,10 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
     </div>
 
     <div class="ai-conversation">
-      <div class="primoris-ai-eye" aria-label="PRIMORIS">
+      <div class="primoris-ai-eye" aria-label="ORION AI">
   <div class="eye-ray"></div><div class="eye-ray ray2"></div><div class="eye-ray ray3"></div><div class="eye-ray ray4"></div><div class="eye-ray ray5"></div><div class="eye-ray ray6"></div>
   <div class="eye-ring r3"></div><div class="eye-ring r2"></div><div class="eye-ring r1"></div>
-  <div class="eye-core"></div><div class="eye-label">PRIMORIS</div>
+  <div class="eye-core"></div><div class="eye-label">ORION AI</div>
 </div>
       <div id="chat" class="chat"></div>
       <div id="voiceStatus" class="voice-status">🎙️ Microfone pronto</div>
@@ -1122,11 +1121,11 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
 
     <form id="chatForm" class="ai-composer">
       <div class="ai-composer-inner">
-        <button id="voiceButton" class="ai-mic" type="button" onclick="toggleVoiceRecognition()" aria-label="Falar com o PRIMORIS"><svg class="primoris-mic-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a3.5 3.5 0 0 0-3.5 3.5v5a3.5 3.5 0 0 0 7 0V7A3.5 3.5 0 0 0 12 3.5Z"/><path d="M5.5 11.5v.5a6.5 6.5 0 0 0 13 0v-.5"/><path d="M12 18.5V21"/><path d="M9.5 21h5"/></svg></button>
-        <input id="chatInput" autocomplete="off" placeholder="Escreva sua mensagem..." aria-label="Mensagem para o PRIMORIS">
+        <button id="voiceButton" class="ai-mic" type="button" onclick="toggleVoiceRecognition()" aria-label="Falar com o ORION"><svg class="primoris-mic-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a3.5 3.5 0 0 0-3.5 3.5v5a3.5 3.5 0 0 0 7 0V7A3.5 3.5 0 0 0 12 3.5Z"/><path d="M5.5 11.5v.5a6.5 6.5 0 0 0 13 0v-.5"/><path d="M12 18.5V21"/><path d="M9.5 21h5"/></svg></button>
+        <input id="chatInput" autocomplete="off" placeholder="Pergunte qualquer coisa ao ORION..." aria-label="Mensagem para o ORION">
         <button class="ai-send" type="submit" aria-label="Enviar mensagem">↑</button>
       </div>
-      <div class="ai-composer-meta"><span>PRIMORIS pode executar ações quando você pedir.</span><span>Enter para enviar</span></div>
+      <div class="ai-composer-meta"><span>ORION pode executar ações quando você pedir.</span><span>Enter para enviar</span></div>
     </form>
   </div>
 </section>
@@ -3788,7 +3787,6 @@ document.addEventListener('DOMContentLoaded',function(){
   window.addEventListener('beforeunload',()=>{if(globalChatSource)globalChatSource.close();});
 })();
 </script>
-<style id="primoris-legal-final">@import url("/primoris-legal.css");</style>
 </body>
 </html>
 
