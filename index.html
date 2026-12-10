@@ -844,6 +844,39 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
  .global-chat-live{display:none}
  .global-chat-name-button{max-width:150px}
 }</style>
+<style id="primoris-reference-redesign">
+:root{--stage-bg:#020817;--stage-cyan:#48cfff;--stage-blue:#167aff;--stage-line:rgba(61,157,255,.22)}
+#page-assistant{min-height:calc(100vh - 50px)}
+#page-assistant .primoris-stage{position:relative;isolation:isolate;min-height:calc(100vh - 95px);overflow:hidden;border:1px solid rgba(59,143,255,.18);border-radius:24px;padding:20px 22px 14px;background:radial-gradient(ellipse at 50% 46%,rgba(0,84,190,.19),transparent 34%),linear-gradient(180deg,#041126 0%,#020918 62%,#020714 100%);box-shadow:0 22px 70px rgba(0,0,0,.42)}
+#page-assistant .primoris-stage:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.28;background-image:linear-gradient(rgba(70,145,255,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(70,145,255,.14) 1px,transparent 1px);background-size:26px 26px;mask-image:linear-gradient(to bottom,black 0%,transparent 92%)}
+#page-assistant .stage-top,.stage-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:2}
+#page-assistant .stage-brand{display:flex;align-items:center;gap:11px}.stage-brand-mark{width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(73,197,255,.6);border-radius:12px;color:#d9f7ff;font:800 21px Orbitron;background:linear-gradient(145deg,rgba(26,136,255,.28),rgba(0,29,77,.4));box-shadow:0 0 22px rgba(28,150,255,.2)}
+.stage-brand b{display:block;font:800 14px Orbitron;letter-spacing:2.4px;color:#eaf8ff}.stage-brand small{display:block;margin-top:4px;font:600 8px Rajdhani;letter-spacing:2px;color:#628bb7}
+.stage-live{display:flex;align-items:center;gap:9px;color:#80d9ff;font:700 10px Orbitron;letter-spacing:2px}.stage-live i,.stage-bottom>span:first-child i{width:7px;height:7px;border-radius:50%;background:#4de2ff;box-shadow:0 0 12px #35bfff;display:inline-block}
+.stage-grid{min-height:560px;display:grid;grid-template-columns:minmax(180px,1fr) minmax(270px,1.25fr) minmax(180px,1fr);gap:20px;align-items:center;max-width:1200px;margin:0 auto}
+.stage-side{display:grid;gap:13px;align-content:center;z-index:2}.stage-panel{padding:15px 16px;border:1px solid rgba(69,155,255,.27);border-radius:13px;background:linear-gradient(145deg,rgba(5,29,65,.9),rgba(3,14,36,.88));box-shadow:0 12px 32px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.035);backdrop-filter:blur(12px);min-width:0}
+.stage-panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;color:#69caff;font:700 9px Orbitron;letter-spacing:1.2px}.stage-panel-head>i{width:6px;height:6px;border-radius:50%;background:#52728e}.stage-panel b{display:block;color:#e8f5ff;font:700 15px Rajdhani;letter-spacing:.3px;overflow-wrap:anywhere}.stage-panel p{margin:6px 0 0;color:#8da9c8;font:500 13px Rajdhani;line-height:1.35;overflow-wrap:anywhere}.stage-mini-live{font:600 8px Orbitron;color:#6489ac}.stage-progress{height:3px;background:rgba(76,154,255,.14);border-radius:9px;margin-top:13px;overflow:hidden}.stage-progress i{display:block;width:0;height:100%;background:linear-gradient(90deg,#1a76ff,#55eaff);box-shadow:0 0 10px #31baff;transition:width .3s}
+.stage-core-wrap{height:480px;position:relative;display:grid;place-items:center;min-width:0}.stage-core-wrap canvas{position:absolute;width:100%;height:100%;inset:0;z-index:1}.stage-core-halo{position:absolute;border:1px solid rgba(52,171,255,.23);border-radius:50%;width:68%;aspect-ratio:1;box-shadow:0 0 70px rgba(0,121,255,.12),inset 0 0 45px rgba(20,126,255,.08)}.halo-one{animation:stageHalo 7s ease-in-out infinite}.halo-two{width:54%;border-color:rgba(37,224,255,.18);animation:stageHalo 5s ease-in-out infinite reverse}
+.stage-core-center{position:absolute;width:105px;height:105px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 35%,#d5fbff 0%,#52d9ff 12%,#1378e9 36%,#07316e 68%,#020b20 100%);box-shadow:0 0 22px #24aaff,0 0 75px rgba(0,110,255,.7),0 0 145px rgba(0,175,255,.24);z-index:2;animation:stageCorePulse 3.4s ease-in-out infinite}
+.stage-core-symbol{font:800 43px Orbitron;color:#f0fdff;text-shadow:0 0 16px #fff}
+.stage-core-caption{position:absolute;top:calc(50% + 90px);z-index:3;text-align:center;pointer-events:none}.stage-core-caption b{display:block;color:#dff8ff;font:700 11px Orbitron;letter-spacing:3px;text-shadow:0 0 14px #20aaff}.stage-core-caption small{display:block;margin-top:7px;color:#5b9ccf;font:600 8px Orbitron;letter-spacing:2px}
+.stage-activity-list{display:grid;gap:8px;max-height:125px;overflow:auto}.stage-activity-item{padding:7px 8px;border-left:2px solid #1c83e8;background:rgba(31,121,220,.08);border-radius:0 7px 7px 0}.stage-activity-item b{font:600 12px Rajdhani;color:#d9eeff}.stage-activity-item small{display:block;color:#7195b9;font:500 10px Rajdhani;margin-top:2px}.stage-empty{font:500 12px Rajdhani;color:#6786a7}
+.stage-bottom{border-top:1px solid rgba(65,147,235,.16);padding-top:12px;color:#608bb4;font:600 8px Orbitron;letter-spacing:1.2px}.stage-bottom>span:first-child{display:flex;align-items:center;gap:8px}.stage-bottom>span:first-child i{width:5px;height:5px}.stage-bottom button{border:1px solid rgba(58,165,255,.35);background:rgba(15,91,170,.14);color:#9cdbff;padding:8px 12px;border-radius:8px;font:700 8px Orbitron;letter-spacing:1px}
+#page-assistant .ai-shell{margin-top:14px;border:1px solid rgba(66,145,230,.2);background:rgba(3,14,32,.88);border-radius:18px;padding:16px}
+#page-assistant .ai-topbar{padding-bottom:10px}#page-assistant .ai-suggestions{margin-bottom:10px}#page-assistant .primoris-ai-eye{display:none!important}
+#page-assistant .chat{height:260px;max-height:38vh}
+#page-assistant .bubble.ai{background:rgba(9,37,73,.86);border-color:rgba(63,156,255,.25)}
+#page-assistant .bubble.user{background:linear-gradient(135deg,#104e88,#183c75);border-color:rgba(70,178,255,.28)}
+#page-assistant .ai-composer-inner{background:#06152b;border-color:rgba(65,152,240,.3)}
+#page-assistant .ai-composer-inner input{background:transparent}
+@keyframes stageHalo{0%,100%{transform:scale(.96) rotate(0);opacity:.5}50%{transform:scale(1.04) rotate(18deg);opacity:1}}
+@keyframes stageCorePulse{0%,100%{transform:scale(.96);filter:brightness(.92)}50%{transform:scale(1.05);filter:brightness(1.22)}}
+#page-assistant.stage-listening .stage-live,#page-assistant.stage-processing .stage-live,#page-assistant.stage-speaking .stage-live{color:#9beaff}
+#page-assistant.stage-speaking .stage-core-center{animation-duration:.65s;box-shadow:0 0 30px #39d7ff,0 0 100px rgba(0,135,255,.9),0 0 170px rgba(0,190,255,.38)}
+#page-assistant.stage-listening .stage-core-center{box-shadow:0 0 30px #31baff,0 0 95px rgba(0,110,255,.8)}
+@media(max-width:850px){#page-assistant .primoris-stage{padding:15px;min-height:unset}.stage-grid{grid-template-columns:1fr;gap:8px;min-height:unset;padding:12px 0}.stage-core-wrap{grid-row:1;height:min(74vw,370px);min-height:250px}.stage-side{grid-template-columns:1fr 1fr}.stage-panel{padding:12px}.stage-panel-history{grid-column:1/-1}.stage-bottom{flex-wrap:wrap}.stage-core-halo{width:65%}}
+@media(max-width:520px){#page-assistant .stage-brand-mark{width:33px;height:33px}.stage-brand b{font-size:12px}.stage-live{font-size:8px;letter-spacing:1px}.stage-grid{gap:4px}.stage-core-wrap{height:72vw;min-height:245px}.stage-side{grid-template-columns:1fr}.stage-panel-history{grid-column:auto}.stage-bottom{font-size:7px}.stage-bottom button{margin-left:auto}.stage-core-center{width:82px;height:82px}.stage-core-symbol{font-size:34px}#page-assistant .ai-shell{padding:12px}.stage-activity-list{max-height:100px}}
+</style>
 </head>
 <body>
 <style id="primoris-launch-v2">
@@ -1085,6 +1118,26 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
 @media(prefers-reduced-motion:reduce){.dash-card,.dash-btn{transition:none}}
 </style>
 <section id="page-assistant" class="page primoris-ai-page">
+  <div class="primoris-stage" id="primorisStage">
+  <div class="stage-top"><div class="stage-brand"><span class="stage-brand-mark">P</span><div><b>PRIMORIS</b><small>ASSISTENTE INTELIGENTE</small></div></div><div class="stage-live"><i></i><span id="stageState">EM ESPERA</span></div></div>
+  <div class="stage-grid">
+    <aside class="stage-side stage-side-left">
+      <div class="stage-panel"><div class="stage-panel-head"><span>ATIVIDADE ATUAL</span><i id="stageActivityDot"></i></div><b id="stageActivityTitle">Aguardando solicitação</b><p id="stageActivityText">As ações aparecerão aqui quando forem realmente iniciadas.</p><div class="stage-progress"><i id="stageProgress"></i></div></div>
+      <div class="stage-panel"><div class="stage-panel-head"><span>ÚLTIMA SOLICITAÇÃO</span><span class="stage-mini-live">REGISTRO</span></div><b id="stageLastRequest">Nenhuma ainda</b><p id="stageLastDetail">O histórico desta sessão será exibido aqui.</p></div>
+    </aside>
+    <div class="stage-core-wrap">
+      <div class="stage-core-halo halo-one"></div><div class="stage-core-halo halo-two"></div>
+      <canvas id="primorisField" aria-label="Núcleo visual animado do PRIMORIS"></canvas>
+      <div class="stage-core-center"><span class="stage-core-symbol">P</span></div>
+      <div class="stage-core-caption"><b id="stageCoreLabel">PRIMORIS</b><small id="stageCoreSub">SISTEMA PRONTO</small></div>
+    </div>
+    <aside class="stage-side stage-side-right">
+      <div class="stage-panel"><div class="stage-panel-head"><span>RESPOSTA DA IA</span><span class="stage-mini-live">SESSÃO</span></div><b id="stageResponseTitle">Sem resposta ativa</b><p id="stageResponseText">Quando a IA responder, um resumo aparecerá neste painel.</p></div>
+      <div class="stage-panel stage-panel-history"><div class="stage-panel-head"><span>FLUXO RECENTE</span><span id="stageActivityCount">0 EVENTOS</span></div><div id="stageActivityList" class="stage-activity-list"><div class="stage-empty">Nenhuma atividade registrada.</div></div></div>
+    </aside>
+  </div>
+  <div class="stage-bottom"><span><i></i> CONEXÃO DO SISTEMA</span><span id="stageConnection">VERIFICANDO SERVIDOR...</span><button type="button" id="stageVoiceButton">ATIVAR MICROFONE</button></div>
+</div>
   <div class="ai-shell">
     <div class="ai-topbar">
       <div class="ai-identity">
@@ -3785,6 +3838,70 @@ document.addEventListener('DOMContentLoaded',function(){
     if(form)window.initGlobalChat();
   });
   window.addEventListener('beforeunload',()=>{if(globalChatSource)globalChatSource.close();});
+})();
+</script>
+<script id="primoris-stage-engine">
+(()=>{
+ const page=document.getElementById('page-assistant');if(!page)return;
+ const $=id=>document.getElementById(id);
+ const state={mode:'idle',events:[],energy:.08,level:0,analyser:null,ctx:null,raf:0,lastResponse:''};
+ const labels={idle:['EM ESPERA','SISTEMA PRONTO'],listening:['OUVINDO','CAPTANDO SUA VOZ'],processing:['PROCESSANDO','ANALISANDO SOLICITAÇÃO'],speaking:['FALANDO','RESPOSTA EM ÁUDIO']};
+ function setMode(mode,detail){
+  if(!labels[mode])mode='idle';state.mode=mode;page.classList.remove('stage-listening','stage-processing','stage-speaking');if(mode!=='idle')page.classList.add('stage-'+mode);
+  $('stageState').textContent=labels[mode][0];$('stageCoreSub').textContent=detail||labels[mode][1];
+  $('stageProgress').style.width=({idle:'0%',listening:'35%',processing:'72%',speaking:'100%'})[mode];
+  $('stageActivityDot').style.background=mode==='idle'?'#52728e':'#4de2ff';
+  $('stageActivityTitle').textContent=({idle:'Aguardando solicitação',listening:'Microfone ativo',processing:'Processando solicitação',speaking:'Resposta em andamento'})[mode];
+  $('stageActivityText').textContent=detail||({idle:'Nenhuma ação em execução.',listening:'O reconhecimento de voz está ativo.',processing:'Uma solicitação está sendo processada.',speaking:'A resposta está sendo reproduzida.'})[mode];
+ }
+ function addEvent(title,detail){
+  const item={title:String(title).slice(0,90),detail:String(detail||'').slice(0,120),time:new Date()};
+  state.events.unshift(item);state.events=state.events.slice(0,5);
+  $('stageActivityCount').textContent=state.events.length+' EVENTOS';
+  $('stageActivityList').innerHTML=state.events.map(x=>'<div class="stage-activity-item"><b>'+esc(x.title)+'</b><small>'+esc(x.detail)+' · '+x.time.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'</small></div>').join('');
+  $('stageLastRequest').textContent=item.title;$('stageLastDetail').textContent=item.detail||'Solicitação registrada.';
+ }
+ function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ const map={'/api/ai':'Consulta à inteligência artificial','/api/ai/action':'Interpretação de ação','/api/calendar/events':'Consulta à agenda','/api/calendar/create':'Criação de compromisso','/api/calendar/edit':'Edição de compromisso','/api/calendar/delete':'Exclusão de compromisso','/api/news':'Atualização de notícias','/api/web-search':'Pesquisa na internet','/api/weather':'Consulta de clima','/api/gmail/messages':'Consulta de e-mails','/api/gmail/draft':'Criação de rascunho'};
+ const originalFetch=window.fetch.bind(window);
+ window.fetch=async function(input,init){
+  const url=typeof input==='string'?input:(input&&input.url)||'',path=url.split('?')[0];
+  const title=Object.keys(map).find(k=>path===k||path.startsWith(k+'/'));
+  if(title){setMode('processing',map[title]);addEvent(map[title],'Requisição enviada ao servidor');}
+  try{const response=await originalFetch(input,init);if(title){addEvent(map[title],response.ok?'Servidor respondeu com sucesso':'Servidor respondeu com erro HTTP '+response.status);if(path==='/api/ai'&&response.ok){try{const copy=response.clone();const data=await copy.json();if(data.text){state.lastResponse=data.text;$('stageResponseTitle').textContent='Resposta recebida';$('stageResponseText').textContent=data.text.replace(/\s+/g,' ').slice(0,220);}}catch{}}}return response;}
+  catch(error){if(title)addEvent(map[title],'Falha de conexão: '+(error.message||'erro'));throw error;}
+ };
+ const canvas=$('primorisField'),ctx=canvas.getContext('2d');let w=0,h=0,dpr=1;
+ function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);w=r.width;h=r.height;canvas.width=Math.max(1,w*dpr);canvas.height=Math.max(1,h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
+ const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
+ function draw(t){
+  ctx.clearRect(0,0,w,h);const cx=w/2,cy=h/2,base=Math.min(w,h)*.31,active=state.mode!=='idle';
+  let mic=state.level;state.energy+=(Math.max(.06,mic*.95+(active?.22:.04))-state.energy)*.09;
+  for(let ring=0;ring<7;ring++){
+   ctx.beginPath();const phase=t*.00018*(ring%2?1:-1)+(ring*1.13),amp=base*(.10+ring*.014);
+   for(let i=0;i<=360;i+=2){const a=i*Math.PI/180;const wob=Math.sin(a*3+phase)*amp+Math.cos(a*5-phase*.8)*amp*.38;const r=base*(.63+ring*.065)+wob+state.energy*13;const x=cx+Math.cos(a+phase*.16)*r,y=cy+Math.sin(a+phase*.16)*r*.76;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+   ctx.closePath();ctx.strokeStyle=ring%2?'rgba(30,144,255,'+(0.18+state.energy*.24)+')':'rgba(61,221,255,'+(0.24+state.energy*.28)+')';ctx.lineWidth=ring===3?1.8:1.1;ctx.shadowBlur=ring===3?18:9;ctx.shadowColor='#159fff';ctx.stroke();
+  }
+  ctx.shadowBlur=0;
+  for(let i=0;i<22;i++){const a=t*.00012+i*Math.PI*2/22,r=base*(.9+Math.sin(t*.001+i)*.045);const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.76;ctx.fillStyle='rgba(107,218,255,.75)';ctx.fillRect(x-1,y-1,2,2);}
+  state.raf=requestAnimationFrame(draw);
+ }
+ state.raf=requestAnimationFrame(draw);
+ async function startMeter(){
+  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;state.ctx=new AC();const source=state.ctx.createMediaStreamSource(stream);state.analyser=state.ctx.createAnalyser();state.analyser.fftSize=256;source.connect(state.analyser);const data=new Uint8Array(state.analyser.frequencyBinCount);const tick=()=>{if(!state.analyser)return;state.analyser.getByteTimeDomainData(data);let sum=0;for(const v of data){const n=(v-128)/128;sum+=n*n;}state.level=Math.min(1,Math.sqrt(sum/data.length)*5);if(state.mode==='listening')requestAnimationFrame(tick);};tick();state.micStream=stream;}catch(e){/* reconhecimento pode funcionar sem medidor visual de amplitude */}}
+ function stopMeter(){state.level=0;state.analyser=null;if(state.micStream)state.micStream.getTracks().forEach(t=>t.stop());state.micStream=null;if(state.ctx){state.ctx.close().catch(()=>{});state.ctx=null;}}
+ const voiceButton=$('stageVoiceButton');voiceButton.addEventListener('click',()=>{if(typeof toggleVoiceRecognition==='function')toggleVoiceRecognition();});
+ const mic=$('voiceButton');if(mic){mic.addEventListener('click',()=>{setTimeout(()=>{const listening=!!window.voiceListening||mic.classList.contains('listening');if(listening){setMode('listening');startMeter();}else{stopMeter();setMode('idle');}},250);});}
+ const form=$('chatForm');if(form)form.addEventListener('submit',()=>{const q=$('chatInput').value.trim();if(q){$('stageLastRequest').textContent=q.slice(0,75);$('stageLastDetail').textContent='Mensagem enviada para processamento.';addEvent('Nova solicitação',q);setMode('processing','A IA está analisando sua mensagem.');}},true);
+ if(typeof setSpeakingOrb==='function'){
+  const originalOrb=window.setSpeakingOrb;
+  window.setSpeakingOrb=function(active,pulse){try{originalOrb(active,pulse);}catch{}if(active){setMode('speaking');state.energy=Math.max(state.energy,.55);}else if(state.mode==='speaking'){setMode('idle');}};
+ }
+ if('speechSynthesis' in window){const originalSpeak=window.speakText;if(typeof originalSpeak==='function'){window.speakText=function(text){if(text){$('stageResponseTitle').textContent='Resposta pronta para áudio';$('stageResponseText').textContent=String(text).replace(/\s+/g,' ').slice(0,220);setMode('speaking');}return originalSpeak.apply(this,arguments);};}}
+ originalFetch('/health?ts='+Date.now(),{cache:'no-store'}).then(r=>{ $('stageConnection').textContent=r.ok?'SERVIDOR CONECTADO':'SERVIDOR COM ALERTA';}).catch(()=>{$('stageConnection').textContent='SERVIDOR INDISPONÍVEL';});
+ $('stageVoiceButton').addEventListener('click',()=>{setTimeout(()=>{if(window.voiceListening){setMode('listening');startMeter();}else if(state.mode==='listening'){stopMeter();setMode('idle');}},350);});
+ window.addEventListener('beforeunload',()=>{cancelAnimationFrame(state.raf);stopMeter();ro.disconnect();});
+ setMode('idle');addEvent('Interface iniciada','Núcleo visual pronto; aguardando interação.');
 })();
 </script>
 </body>
