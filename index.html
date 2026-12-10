@@ -166,14 +166,57 @@ $('menuToggle').addEventListener('click',openMenu);$('menuClose').addEventListen
 const canvas=$('particles'),ctx=canvas.getContext('2d');let w=0,h=0,t=0,level=0,target=0;
 function resize(){const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);w=rect.width;h=rect.height;canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
 new ResizeObserver(resize).observe(canvas);resize();
-function draw(){requestAnimationFrame(draw);t+=.012;
- if(ttsAnalyser&&speaking){ttsAnalyser.getByteTimeDomainData(ttsData);let sum=0;for(let i=0;i<ttsData.length;i++){const v=(ttsData[i]-128)/128;sum+=v*v;}ttsLevel=Math.min(1,Math.sqrt(sum/ttsData.length)*3.8);}
- target=mode==='speaking'?(ttsAnalyser?ttsLevel*.72+.08:.12):mode==='listening'?(Math.sin(t*4)*.08+.18):mode==='processing'?.13:.035;
- level+=(target-level)*.18;ctx.clearRect(0,0,w,h);const cx=w/2,cy=h/2;
- for(let ring=0;ring<7;ring++){ctx.beginPath();const base=w*(.235+ring*.018);const phase=t*(ring%2?.72:-.58)+ring*.83;
- for(let i=0;i<=240;i++){const a=i/240*Math.PI*2;const wave=Math.sin(a*3+phase)*(.025+level*.09)+Math.sin(a*5-phase*1.3)*(.014+level*.065)+Math.cos(a*2+phase*.7)*(.018+level*.05);const r=base*(1+wave);const tilt=.72+Math.sin(phase*.35)*.055;const x=cx+Math.cos(a+phase*.12)*r,y=cy+Math.sin(a+phase*.12)*r*tilt;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
- ctx.closePath();ctx.strokeStyle='rgba(65,'+(164+ring*10)+',255,'+(.19+level*.65-ring*.012)+')';ctx.lineWidth=ring%3===0?1.55+level*1.8:.9+level;ctx.shadowBlur=(ring%2?10:18)+level*22;ctx.shadowColor='#27aaff';ctx.stroke()}
- ctx.shadowBlur=0;for(let i=0;i<42;i++){const a=i/42*Math.PI*2+t*(i%2?.105:-.075),r=w*(.285+Math.sin(t*.8+i*1.7)*.012)+level*18;const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.76;ctx.beginPath();ctx.arc(x,y,i%6===0?1.6+level*2:.85+level,0,Math.PI*2);ctx.fillStyle='rgba(145,224,255,'+(.2+level*.8)+')';ctx.fill()}}
+function draw(){
+ requestAnimationFrame(draw);t+=.022;
+ let audioPower=0;
+ if(ttsAnalyser&&speaking&&ttsData){
+  ttsAnalyser.getByteTimeDomainData(ttsData);
+  let sum=0,peak=0;
+  for(let i=0;i<ttsData.length;i++){
+   const v=(ttsData[i]-128)/128;sum+=v*v;peak=Math.max(peak,Math.abs(v));
+  }
+  const rms=Math.sqrt(sum/ttsData.length);
+  const raw=Math.min(1,Math.max(rms*15,peak*.72));
+  ttsLevel+=(raw-ttsLevel)*(raw>ttsLevel?.72:.22);
+  audioPower=ttsLevel;
+ }else{ttsLevel+=(0-ttsLevel)*.2;}
+ const active=mode==='speaking';
+ const idleMotion=mode==='idle'?.10:mode==='listening'?.22:mode==='processing'?.18:.12;
+ target=active?Math.max(.12,audioPower):idleMotion+Math.sin(t*2.1)*.035;
+ level+=(target-level)*(target>level?.32:.14);
+ ctx.clearRect(0,0,w,h);const cx=w/2,cy=h/2;
+ for(let ring=0;ring<9;ring++){
+  ctx.beginPath();
+  const base=w*(.205+ring*.020);
+  const speed=(ring%2?.95:-.78);
+  const phase=t*speed+ring*1.13;
+  for(let i=0;i<=280;i++){
+   const a=i/280*Math.PI*2;
+   const wave=Math.sin(a*3+phase)*(.035+level*.17)
+    +Math.sin(a*5-phase*1.45)*(.022+level*.13)
+    +Math.cos(a*2+phase*.8)*(.025+level*.11)
+    +Math.sin(a*7+t*.7+ring)*(.008+level*.065);
+   const r=base*(1+wave);
+   const twist=phase*.12+Math.sin(t*.4+ring)*.025;
+   const x=cx+Math.cos(a+twist)*r;
+   const y=cy+Math.sin(a+twist)*r*(.70+Math.sin(phase*.45)*.07);
+   if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.strokeStyle='rgba(65,'+(164+ring*9)+',255,'+(.24+level*.62-ring*.013)+')';
+  ctx.lineWidth=(ring%3===0?1.7:1.05)+level*2.4;
+  ctx.shadowBlur=(ring%2?12:20)+level*34;
+  ctx.shadowColor='#27aaff';ctx.stroke();
+ }
+ ctx.shadowBlur=0;
+ for(let i=0;i<64;i++){
+  const a=i/64*Math.PI*2+t*(i%2?.16:-.12);
+  const r=w*(.285+Math.sin(t*1.2+i*1.7)*.018)+level*25;
+  const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.74;
+  ctx.beginPath();ctx.arc(x,y,i%6===0?1.5+level*2.8:.8+level*1.5,0,Math.PI*2);
+  ctx.fillStyle='rgba(145,224,255,'+(.28+level*.68)+')';ctx.fill();
+ }
+}
 draw();
 function clock(){const d=new Date();$('clock').textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}clock();setInterval(clock,15000);
 fetch('/api/status').then(r=>r.json()).then(s=>{if(s.ok)addActivity('Conexão com o servidor','PRIMORIS conectado. '+(s.ai?'Provedor de IA configurado.':'Nenhum provedor de IA configurado.'),'✓')}).catch(()=>addActivity('Servidor não confirmado','Não foi possível consultar o status do servidor.','!'));
