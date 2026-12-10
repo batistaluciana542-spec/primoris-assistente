@@ -846,7 +846,10 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
 }</style>
 <style id="primoris-reference-redesign">
 :root{--stage-bg:#020817;--stage-cyan:#48cfff;--stage-blue:#167aff;--stage-line:rgba(61,157,255,.22)}
-#page-assistant{min-height:calc(100vh - 50px)}
+body:has(#page-assistant.active) .sidebar{display:none!important}
+body:has(#page-assistant.active) .main{margin-left:0!important;width:100%!important;max-width:none!important;padding:12px!important}
+body:has(#page-assistant.active) .top{display:none!important}
+#page-assistant{min-height:calc(100vh - 24px)}
 #page-assistant .primoris-stage{position:relative;isolation:isolate;min-height:calc(100vh - 95px);overflow:hidden;border:1px solid rgba(59,143,255,.18);border-radius:24px;padding:20px 22px 14px;background:radial-gradient(ellipse at 50% 46%,rgba(0,84,190,.19),transparent 34%),linear-gradient(180deg,#041126 0%,#020918 62%,#020714 100%);box-shadow:0 22px 70px rgba(0,0,0,.42)}
 #page-assistant .primoris-stage:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.28;background-image:linear-gradient(rgba(70,145,255,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(70,145,255,.14) 1px,transparent 1px);background-size:26px 26px;mask-image:linear-gradient(to bottom,black 0%,transparent 92%)}
 #page-assistant .stage-top,.stage-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:2}
@@ -3842,7 +3845,7 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>
 <script id="primoris-stage-engine">
 (()=>{
- const page=document.getElementById('page-assistant');if(!page)return;
+ const page=document.getElementById('page-assistant');if(!page)return;if(typeof showPage==='function')showPage('assistant');
  const $=id=>document.getElementById(id);
  const state={mode:'idle',events:[],energy:.08,level:0,analyser:null,ctx:null,raf:0,lastResponse:''};
  const labels={idle:['EM ESPERA','SISTEMA PRONTO'],listening:['OUVINDO','CAPTANDO SUA VOZ'],processing:['PROCESSANDO','ANALISANDO SOLICITAÇÃO'],speaking:['FALANDO','RESPOSTA EM ÁUDIO']};
@@ -3897,9 +3900,28 @@ document.addEventListener('DOMContentLoaded',function(){
   const originalOrb=window.setSpeakingOrb;
   window.setSpeakingOrb=function(active,pulse){try{originalOrb(active,pulse);}catch{}if(active){setMode('speaking');state.energy=Math.max(state.energy,.55);}else if(state.mode==='speaking'){setMode('idle');}};
  }
+ if('speechSynthesis' in window){
+  const nativeSpeak=window.speechSynthesis.speak.bind(window.speechSynthesis);
+  window.speechSynthesis.speak=function(utterance){
+   const oldStart=utterance.onstart,oldEnd=utterance.onend,oldError=utterance.onerror;
+   utterance.onstart=e=>{setMode('speaking');state.energy=.7;if(typeof oldStart==='function')oldStart.call(utterance,e);};
+   utterance.onend=e=>{if(typeof oldEnd==='function')oldEnd.call(utterance,e);if(state.mode==='speaking')setMode('idle');};
+   utterance.onerror=e=>{if(typeof oldError==='function')oldError.call(utterance,e);if(state.mode==='speaking')setMode('idle');};
+   return nativeSpeak(utterance);
+  };
+ }
+ const nativeMediaPlay=HTMLMediaElement.prototype.play;
+ HTMLMediaElement.prototype.play=function(){
+  if(this instanceof HTMLAudioElement){
+   this.addEventListener('playing',()=>setMode('speaking'),{once:true});
+   this.addEventListener('ended',()=>{if(state.mode==='speaking')setMode('idle');},{once:true});
+   this.addEventListener('error',()=>{if(state.mode==='speaking')setMode('idle');},{once:true});
+  }
+  return nativeMediaPlay.apply(this,arguments);
+ };
  if('speechSynthesis' in window){const originalSpeak=window.speakText;if(typeof originalSpeak==='function'){window.speakText=function(text){if(text){$('stageResponseTitle').textContent='Resposta pronta para áudio';$('stageResponseText').textContent=String(text).replace(/\s+/g,' ').slice(0,220);setMode('speaking');}return originalSpeak.apply(this,arguments);};}}
  originalFetch('/health?ts='+Date.now(),{cache:'no-store'}).then(r=>{ $('stageConnection').textContent=r.ok?'SERVIDOR CONECTADO':'SERVIDOR COM ALERTA';}).catch(()=>{$('stageConnection').textContent='SERVIDOR INDISPONÍVEL';});
- $('stageVoiceButton').addEventListener('click',()=>{setTimeout(()=>{if(window.voiceListening){setMode('listening');startMeter();}else if(state.mode==='listening'){stopMeter();setMode('idle');}},350);});
+ $('stageVoiceButton').addEventListener('click',()=>{setTimeout(()=>{if(window.voiceListening||$('voiceButton')?.classList.contains('listening')){setMode('listening');startMeter();}else if(state.mode==='listening'){stopMeter();setMode('idle');}},350);});
  window.addEventListener('beforeunload',()=>{cancelAnimationFrame(state.raf);stopMeter();ro.disconnect();});
  setMode('idle');addEvent('Interface iniciada','Núcleo visual pronto; aguardando interação.');
 })();
