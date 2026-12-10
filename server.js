@@ -386,12 +386,12 @@ function extractAIText(value, depth=0) {
 async function callTextProvider(provider, prompt, maxTokens=1200) {
   if (!providerConfigured(provider)) return {ok:false,status:503,provider,model:providerModel(provider),body:{error:{message:provider.toUpperCase()+"_API_KEY não configurada."}}};
   if (provider==="gemini") {
-    const r=await chamarGeminiTexto(prompt,providerModel(provider));
+    const r=await chamarGeminiTexto(prompt,providerModel(provider),maxTokens);
     const text=extractAIText(r.body?.candidates?.[0]?.content?.parts);
     return {...r,provider,text};
   }
   const payload={messages:[
-    {role:"system",content:"Você é o PRIMORIS, assistente pessoal em português do Brasil. Seja natural, atencioso e preciso. Nunca diga que executou algo sem confirmação."},
+    {role:"system",content:"Você é o núcleo de inteligência do PRIMORIS, um assistente pessoal em português do Brasil. Seja claro, preciso, analítico e natural. Leia a mensagem atual junto com o contexto e o histórico recente; mantenha continuidade entre mensagens e não peça novamente informações que já estejam disponíveis. Diferencie fatos confirmados, hipóteses e informações ausentes. Nunca invente compromissos, valores, memórias, resultados de ferramentas ou ações concluídas. Se faltar um dado essencial, faça uma única pergunta objetiva. Para pedidos que dependam de agenda, finanças, tarefas ou outras ferramentas, não afirme que consultou ou alterou algo sem retorno confirmado da ferramenta. Respeite as permissões e as Skills ativas."},
     {role:"user",content:prompt}
   ],temperature:0.35,max_tokens:maxTokens};
   const r=provider==="openai" ? await chamarOpenAI(payload) :
@@ -1019,7 +1019,7 @@ async function chamarOpenRouter(payload, tentativa = 1) {
   }
 }
 
-async function chamarGeminiTexto(prompt, model) {
+async function chamarGeminiTexto(prompt, model, maxOutputTokens=900) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return { ok: false, status: 503, body: { error: { message: "GEMINI_API_KEY não está configurada no Render." } }, model };
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
@@ -1032,7 +1032,7 @@ async function chamarGeminiTexto(prompt, model) {
       signal: controller.signal,
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.35, maxOutputTokens: 700 }
+        generationConfig: { temperature: 0.35, maxOutputTokens: Math.max(256, Math.min(1800, Number(maxOutputTokens)||900)) }
       })
     });
     const body = await response.json().catch(() => ({}));
@@ -1051,7 +1051,8 @@ function compactAIContext(value, key="", depth=0) {
     return value.trim().slice(0, limit);
   }
   if (Array.isArray(value)) {
-    const limit = key === "memories" ? 8 : key === "transactions" ? 4 : 4;
+    const limits = { memories: 12, recentChat: 10, tasks: 8, events: 8, studies: 8, transactions: 6 };
+    const limit = limits[key] ?? 4;
     return value.slice(-limit).map(item => compactAIContext(item, "", depth + 1));
   }
   if (typeof value === "object") {
@@ -1125,7 +1126,7 @@ app.post("/api/ai", async (req,res)=>{
       }
       contextJson=JSON.stringify(safeContext);
     }
-    const prompt=`Você é o PRIMORIS, assistente pessoal inteligente.\nResponda em português do Brasil, com naturalidade, cordialidade e objetividade. Use o nome da pessoa somente se estiver explicitamente presente nas configurações/memórias. Não invente dados nem afirme ações não executadas. Considere as memórias quando relevantes.\nMEMÓRIAS: ${JSON.stringify(memories)}\nCONTEXTO: ${contextJson}\nMENSAGEM: ${message.slice(0,8000)}`;
+    const prompt=`Você é o PRIMORIS, assistente pessoal inteligente.\nResponda em português do Brasil com clareza, precisão e continuidade conversacional. Considere a mensagem atual, as mensagens recentes e as memórias relevantes como um único contexto. Não repita perguntas já respondidas no histórico. Diferencie fatos confirmados de inferências. Não invente dados, fontes, compromissos, valores ou ações executadas. Quando o pedido estiver ambíguo, pergunte somente o dado essencial que falta. Quando uma ação depender de uma ferramenta, informe que ainda não foi executada até receber confirmação real. Use o nome da pessoa apenas quando estiver explicitamente presente no perfil.\nMEMÓRIAS RELEVANTES: ${JSON.stringify(memories)}\nCONTEXTO E HISTÓRICO RECENTE: ${contextJson}\nMENSAGEM ATUAL: ${message.slice(0,8000)}`;
     const requested=String(req.body?.provider||"openai").toLowerCase();
     const order=providerOrder(requested==="auto"?"auto":(["openai","openrouter","gemini","groq","cloudflare"].includes(requested)?requested:"openai"));
     let last=null;
