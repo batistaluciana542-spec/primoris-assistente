@@ -24,16 +24,14 @@ h1{font:500 clamp(23px,3vw,34px) 'Space Grotesk';letter-spacing:-1px;margin:0;te
 .orb-wrap:after{inset:0;border-style:dashed;opacity:.55;animation-direction:reverse;animation-duration:48s}
 @keyframes orbit{to{transform:rotate(360deg)}}
 canvas{position:absolute;inset:0;width:100%;height:100%}
-.orb-core{position:relative;width:43%;height:43%;border-radius:50%;background:radial-gradient(circle at 45% 38%,#b5f2ff 0,#53c9ff 8%,#1675d5 28%,#07346b 58%,#04172e 78%);box-shadow:0 0 22px #2aa9ffb0,0 0 65px #087dff70,inset 0 0 25px #b8f5ff66;transition:transform .18s ease,filter .2s}
-.orb-core:before{content:"";position:absolute;inset:-13%;border-radius:50%;border:1px solid #76dcff9c;box-shadow:0 0 22px #159bff77,inset 0 0 20px #4bbcff66;animation:pulse 3.4s ease-in-out infinite}
-.orb-core:after{content:"";position:absolute;inset:15%;border-radius:50%;background:radial-gradient(circle,#d7fbff88,transparent 67%);filter:blur(8px)}
-@keyframes pulse{50%{transform:scale(1.12);opacity:.48}}
-.orb-wrap.listening .orb-core{filter:hue-rotate(12deg) brightness(1.25);animation:listen .7s ease-in-out infinite alternate}
-.orb-wrap.processing .orb-core{filter:hue-rotate(35deg) brightness(1.2);animation:process 1.3s ease-in-out infinite}
-.orb-wrap.speaking .orb-core{animation:speak .32s ease-in-out infinite alternate}
-@keyframes listen{to{transform:scale(1.09)}}@keyframes process{50%{transform:scale(.94)}}@keyframes speak{to{transform:scale(1.13);filter:brightness(1.45)}}
-.state{font:600 11px 'Space Grotesk';letter-spacing:3px;color:#a8dfff;margin-top:-4px}
-.state-desc{font-size:12px;color:var(--muted);margin-top:7px;text-align:center;min-height:18px}
+.orb-core{display:none}
+.orb-center-card{position:relative;z-index:2;width:47%;min-width:170px;max-width:230px;padding:13px 12px 12px;text-align:center;border:1px solid #69ceff88;border-radius:9px;background:linear-gradient(145deg,#071b32eF,#0b2a49e8);box-shadow:0 0 22px #159bff55,inset 0 1px #d5f6ff22;backdrop-filter:blur(9px)}
+.orb-center-state{font:700 10px 'Space Grotesk';letter-spacing:1.8px;color:#c9f2ff;text-transform:uppercase}
+.orb-center-desc{font:500 10px 'DM Sans';line-height:1.45;color:#a8c9e4;margin-top:6px;overflow-wrap:anywhere}
+.orb-wrap.listening .orb-center-card{border-color:#55e2d399;box-shadow:0 0 24px #35e0c344}
+.orb-wrap.processing .orb-center-card{border-color:#8dbaff;box-shadow:0 0 25px #448eff66}
+.orb-wrap.speaking .orb-center-card{border-color:#75d9ff;box-shadow:0 0 30px #168bff88}
+.state,.state-desc{display:none}
 .controls{width:min(650px,100%);display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 10px;padding:11px 14px;border:1px solid #58bfff30;border-radius:18px;background:linear-gradient(120deg,#0b1b30eF,#0a2440d9);box-shadow:0 14px 34px #0004,inset 0 1px #ffffff08}
 .control-caption{display:flex;align-items:center;gap:10px;min-width:0}
 .control-pulse{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green);flex:none}
@@ -76,8 +74,7 @@ aside{display:flex;flex-direction:column;gap:14px;min-width:0;padding-top:12px}
 <div class="menu-backdrop" id="menuBackdrop"></div><nav class="menu-drawer" id="menuDrawer" aria-hidden="true"><div class="drawer-top"><span class="drawer-label">MENU PRIMORIS</span><button id="menuClose" aria-label="Fechar menu" style="padding:6px 10px">✕</button></div><button class="drawer-link" data-target="assistant"><span>⌂</span><span>Assistente principal</span></button><button class="drawer-link" data-target="activities"><span>◈</span><span>Atividade do sistema</span></button><button class="drawer-link" data-target="conversation"><span>▤</span><span>Histórico da conversa</span></button><div class="drawer-note">PRIMORIS · Painel de inteligência pessoal</div></nav>
 <main id="assistant">
 <p class="eyebrow">INTERFACE DE VOZ INTELIGENTE</p><h1>Estou aqui. Como posso ajudar?</h1><p class="subtitle">Converse por voz ou envie uma mensagem.</p>
-<div class="orb-wrap" id="orb"><canvas id="particles"></canvas><div class="orb-core" id="core"></div></div>
-<div class="state" id="state">EM ESPERA</div><div class="state-desc" id="stateDesc">Sistema pronto para receber sua solicitação.</div>
+<div class="orb-wrap" id="orb"><canvas id="particles"></canvas><div class="orb-center-card"><div class="orb-center-state" id="state">EM ESPERA</div><div class="orb-center-desc" id="stateDesc">Sistema pronto para receber sua solicitação.</div></div></div>
 <div class="controls">
   <div class="control-caption"><span class="control-pulse"></span><div class="control-copy"><strong id="voiceModeLabel">ESCUTA AUTOMÁTICA</strong><span id="voiceModeHint">Microfone pronto · fale naturalmente</span></div></div>
   <div class="control-actions"><button class="stop" id="stop" disabled>Parar áudio</button><button class="mic" id="mic" aria-label="Pausar escuta" title="Pausar ou retomar escuta">🎙</button></div>
@@ -114,7 +111,7 @@ $('menuToggle').addEventListener('click',openMenu);$('menuClose').addEventListen
 const canvas=$('particles'),ctx=canvas.getContext('2d');let w=0,h=0,t=0,level=0,target=0;
 function resize(){const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);w=rect.width;h=rect.height;canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
 new ResizeObserver(resize).observe(canvas);resize();
-function draw(){requestAnimationFrame(draw);t+=.012;target=mode==='speaking'?(Math.sin(t*9)*.22+.32):mode==='listening'?(Math.sin(t*4)*.08+.18):mode==='processing'?.13:.035;level+=(target-level)*.08;ctx.clearRect(0,0,w,h);const cx=w/2,cy=h/2;for(let ring=0;ring<4;ring++){ctx.beginPath();const radius=w*(.23+ring*.052)+Math.sin(t*(1+ring*.2)+ring)*3*level*8;for(let i=0;i<=180;i++){const a=i/180*Math.PI*2;const wave=Math.sin(a*5+t*(ring%2?1:-1)+ring)*level*13;const r=radius+wave;const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.82;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.closePath();ctx.strokeStyle='rgba(82,'+(180+ring*15)+',255,'+(.16+level*.55-ring*.025)+')';ctx.lineWidth=ring===0?1.5:1;ctx.shadowBlur=12;ctx.shadowColor='#38aaff';ctx.stroke()}ctx.shadowBlur=0;for(let i=0;i<30;i++){const a=i/30*Math.PI*2+t*(i%2?.12:-.09),r=w*(.32+Math.sin(t*1.3+i)*.012)+level*10;const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.82;ctx.beginPath();ctx.arc(x,y,i%5===0?1.7:1,0,Math.PI*2);ctx.fillStyle='rgba(129,218,255,'+(.25+level)+')';ctx.fill()}}
+function draw(){requestAnimationFrame(draw);t+=.012;target=mode==='speaking'?(Math.sin(t*9)*.22+.32):mode==='listening'?(Math.sin(t*4)*.08+.18):mode==='processing'?.13:.035;level+=(target-level)*.08;ctx.clearRect(0,0,w,h);const cx=w/2,cy=h/2;for(let ring=0;ring<7;ring++){ctx.beginPath();const base=w*(.235+ring*.018);const phase=t*(ring%2?.72:-.58)+ring*.83;for(let i=0;i<=240;i++){const a=i/240*Math.PI*2;const wave=Math.sin(a*3+phase)*(.025+level*.035)+Math.sin(a*5-phase*1.3)*(.014+level*.025)+Math.cos(a*2+phase*.7)*.018;const r=base*(1+wave);const tilt=.72+Math.sin(phase*.35)*.055;const x=cx+Math.cos(a+phase*.12)*r,y=cy+Math.sin(a+phase*.12)*r*tilt;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.closePath();ctx.strokeStyle='rgba(65,'+(164+ring*10)+',255,'+(.19+level*.65-ring*.012)+')';ctx.lineWidth=ring%3===0?1.55:.9;ctx.shadowBlur=ring%2?10:18;ctx.shadowColor='#27aaff';ctx.stroke()}ctx.shadowBlur=0;for(let i=0;i<42;i++){const a=i/42*Math.PI*2+t*(i%2?.105:-.075),r=w*(.285+Math.sin(t*.8+i*1.7)*.012)+level*9;const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.76;ctx.beginPath();ctx.arc(x,y,i%6===0?1.6:.85,0,Math.PI*2);ctx.fillStyle='rgba(145,224,255,'+(.2+level*.8)+')';ctx.fill()}}
 draw();
 function clock(){const d=new Date();$('clock').textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}clock();setInterval(clock,15000);
 fetch('/api/status').then(r=>r.json()).then(s=>{if(s.ok)addActivity('Conexão com o servidor','PRIMORIS conectado. '+(s.ai?'Provedor de IA configurado.':'Nenhum provedor de IA configurado.'),'✓')}).catch(()=>addActivity('Servidor não confirmado','Não foi possível consultar o status do servidor.','!'));
