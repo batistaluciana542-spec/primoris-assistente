@@ -147,7 +147,7 @@ async function ask(text){const q=text.trim();if(!q)return;if(listening&&recognit
 $('form').addEventListener('submit',e=>{e.preventDefault();ask($('prompt').value)});
 $('stop').addEventListener('click',()=>{if(ttsAudio){ttsAudio.pause();ttsAudio.currentTime=0;}speaking=false;ttsLevel=0;$('stop').disabled=true;setMode('idle','Em espera. Diga “Primoris” para iniciar.');resumeAutoListening()});
 $('clear').addEventListener('click',()=>{messages.innerHTML='<div class="empty">Sua conversa aparecerá aqui.</div>';});
-async function startListening(automatic=false){
+async async function startListening(automatic=false){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){autoVoice=false;addActivity('Reconhecimento não suportado','Abra o PRIMORIS no Google Chrome atualizado para usar o microfone.','!');setMode('idle','Este navegador não oferece reconhecimento de voz.');return}
  if(listening)return;
