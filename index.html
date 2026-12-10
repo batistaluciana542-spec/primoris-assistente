@@ -98,9 +98,9 @@ function handleWakePhrase(raw){
  const phrase=normalizeVoice(raw);
  if(!phrase)return;
  if(wakeArmed){wakeArmed=false;clearTimeout(wakeTimer);ask(raw.trim());return}
- const at=phrase.search(/\\bprimor(?:is|arys|oris|ores)\\b/);
+ const at=phrase.search(/\bprimor(?:is|arys|oris|ores)\b/);
  if(at<0)return;
- const wakeMatch=phrase.match(/\\bprimor(?:is|arys|oris|ores)\\b/);const command=phrase.slice(at+wakeMatch[0].length).trim();
+ const wakeMatch=phrase.match(/\bprimor(?:is|arys|oris|ores)\b/);const command=phrase.slice(at+wakeMatch[0].length).trim();
  if(command){ask(command);return}
  wakeArmed=true;clearTimeout(wakeTimer);setMode('listening','Palavra de ativação reconhecida. Pode falar seu comando.');addActivity('PRIMORIS ativado','Aguardando seu comando de voz.','◉');
  wakeTimer=setTimeout(()=>{wakeArmed=false;if(autoVoice&&!speaking)setMode('listening','Em espera. Diga “Primoris” para iniciar.');},10000);
@@ -147,17 +147,41 @@ async function ask(text){const q=text.trim();if(!q)return;if(listening&&recognit
 $('form').addEventListener('submit',e=>{e.preventDefault();ask($('prompt').value)});
 $('stop').addEventListener('click',()=>{if(ttsAudio){ttsAudio.pause();ttsAudio.currentTime=0;}speaking=false;ttsLevel=0;$('stop').disabled=true;setMode('idle','Em espera. Diga “Primoris” para iniciar.');resumeAutoListening()});
 $('clear').addEventListener('click',()=>{messages.innerHTML='<div class="empty">Sua conversa aparecerá aqui.</div>';});
-function startListening(automatic=false){
+async function startListening(automatic=false){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SR){autoVoice=false;addActivity('Voz indisponível','Este navegador não oferece reconhecimento de voz.','!');setMode('idle','Reconhecimento de voz não suportado.');return}
+ if(!SR){autoVoice=false;addActivity('Reconhecimento não suportado','Abra o PRIMORIS no Google Chrome atualizado para usar o microfone.','!');setMode('idle','Este navegador não oferece reconhecimento de voz.');return}
  if(listening)return;
  if(!automatic)autoVoice=true;
- recognition=new SR();recognition.lang='pt-BR';recognition.interimResults=true;recognition.continuous=true;
- recognition.onstart=()=>{listening=true;$('mic').classList.add('active');$('mic').textContent='Ⅱ';setMode('listening','Em espera. Diga “Primoris” para iniciar.');if(!automatic)addActivity('Ativação por voz ligada','Agora só respondo depois de ouvir “Primoris”.','◉')};
- recognition.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)handleWakePhrase(e.results[i][0].transcript);}};
- recognition.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){autoVoice=false;addActivity('Microfone indisponível',e.error,'!');setMode('idle','Verifique a permissão do microfone e ative novamente.')}};
- recognition.onend=()=>{listening=false;$('mic').classList.remove('active');$('mic').textContent='🎙';if(suppressRecognitionEnd){suppressRecognitionEnd=false;return}if(autoVoice&&!speaking&&mode!=='processing')resumeAutoListening()};
- try{recognition.start()}catch(e){listening=false;autoVoice=false;setMode('idle','Toque no microfone para liberar o reconhecimento de voz.');}
+ setMode('idle','Solicitando acesso ao microfone…');
+ try{
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   stream.getTracks().forEach(track=>track.stop());
+  }
+  recognition=new SR();
+  recognition.lang='pt-BR';recognition.interimResults=true;recognition.continuous=true;
+  recognition.onstart=()=>{listening=true;$('mic').classList.add('active');$('mic').textContent='Ⅱ';setMode('listening','Estou ouvindo. Diga “Primoris” para ativar o comando.');if(!automatic)addActivity('Microfone ativo','Permissão concedida e reconhecimento iniciado.','◉')};
+  recognition.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)handleWakePhrase(e.results[i][0].transcript);}};
+  recognition.onerror=e=>{
+   const messages={
+    'not-allowed':'Permissão do microfone negada. Libere o microfone nas permissões do navegador.',
+    'service-not-allowed':'O navegador bloqueou o serviço de reconhecimento de voz.',
+    'audio-capture':'Nenhum microfone disponível para o navegador.',
+    'no-speech':'Nenhuma fala foi detectada. Tente falar mais perto do microfone.',
+    'network':'Falha de rede no serviço de reconhecimento de voz.',
+    'language-not-supported':'O reconhecimento em português não está disponível neste navegador.'
+   };
+   autoVoice=false;listening=false;$('mic').classList.remove('active');$('mic').textContent='🎙';
+   const detail=messages[e.error]||('Falha no reconhecimento: '+e.error);
+   addActivity('Falha ao ouvir',detail,'!');setMode('idle',detail);
+  };
+  recognition.onend=()=>{listening=false;$('mic').classList.remove('active');$('mic').textContent='🎙';if(suppressRecognitionEnd){suppressRecognitionEnd=false;return}if(autoVoice&&!speaking&&mode!=='processing')resumeAutoListening()};
+  recognition.start();
+ }catch(e){
+  autoVoice=false;listening=false;$('mic').classList.remove('active');$('mic').textContent='🎙';
+  const detail=e&&e.name==='NotAllowedError'?'Permissão do microfone negada. Libere o acesso nas configurações do site.':(e&&e.message)||'Não foi possível iniciar o microfone.';
+  addActivity('Microfone não iniciou',detail,'!');setMode('idle',detail);
+ }
 }
 $('mic').addEventListener('click',()=>{if(listening){autoVoice=false;try{recognition.stop()}catch{}setMode('idle','Escuta pausada. Toque para retomar.')}else{startListening()}});
 function closeMenu(){ $('menuDrawer').classList.remove('open');$('menuBackdrop').classList.remove('open');$('menuDrawer').setAttribute('aria-hidden','true');$('menuToggle').setAttribute('aria-expanded','false');document.body.style.overflow='';}
