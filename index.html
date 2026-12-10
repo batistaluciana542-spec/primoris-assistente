@@ -3086,7 +3086,46 @@ function isPrimorisInstalled(){
   return window.matchMedia?.('(display-mode: standalone)').matches||!!window.navigator.standalone;
 }
 
-/* Voz mais natural: divide respostas longas em blocos curtos e mantém os controles já salvos. */
+/* Visualizador real: a esfera acompanha o volume do áudio que está sendo reproduzido. */
+let primorisOrbFrame=0, primorisAudioContext=null, primorisAudioSource=null, primorisAudioAnalyser=null;
+function stopPrimorisAudioVisualizer(){
+  if(primorisOrbFrame)cancelAnimationFrame(primorisOrbFrame);
+  primorisOrbFrame=0;
+  const orb=document.getElementById('primorisSpeakingOrb');
+  if(orb){orb.style.transform='scale(1)';orb.style.filter='';}
+  try{primorisAudioSource?.disconnect()}catch(e){}
+  primorisAudioSource=null;primorisAudioAnalyser=null;
+  if(primorisAudioContext){try{primorisAudioContext.close()}catch(e){}primorisAudioContext=null;}
+}
+function startPrimorisAudioVisualizer(audio){
+  stopPrimorisAudioVisualizer();
+  const orb=document.getElementById('primorisSpeakingOrb');
+  if(!orb)return;
+  try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)return;
+    primorisAudioContext=new AudioCtx();
+    primorisAudioAnalyser=primorisAudioContext.createAnalyser();
+    primorisAudioAnalyser.fftSize=256;
+    primorisAudioAnalyser.smoothingTimeConstant=.78;
+    primorisAudioSource=primorisAudioContext.createMediaElementSource(audio);
+    primorisAudioSource.connect(primorisAudioAnalyser);
+    primorisAudioAnalyser.connect(primorisAudioContext.destination);
+    const data=new Uint8Array(primorisAudioAnalyser.frequencyBinCount);
+    const animate=()=>{
+      if(!primorisAudioAnalyser||audio.paused||audio.ended){stopPrimorisAudioVisualizer();return;}
+      primorisAudioAnalyser.getByteFrequencyData(data);
+      let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];
+      const level=(sum/data.length)/255;
+      const scale=1.015+level*.30;
+      orb.style.transform='scale('+scale.toFixed(3)+')';
+      orb.style.filter='brightness('+(1+level*.75).toFixed(2)+') drop-shadow(0 0 '+Math.round(18+level*42)+'px rgba(84,225,255,.8))';
+      primorisOrbFrame=requestAnimationFrame(animate);
+    };
+    primorisAudioContext.resume().then(()=>{primorisOrbFrame=requestAnimationFrame(animate)}).catch(()=>{});
+  }catch(e){console.warn('Visualizador de áudio:',e);stopPrimorisAudioVisualizer();}
+}
+/* Voz principal pelo serviço configurado no servidor. */
 async function speakWithElevenLabs(clean, voiceModeState){
   try{
     if(voiceModeState?.pauseRecognition&&primorisVoiceModeActive&&voiceListening){
@@ -3115,6 +3154,7 @@ async function speakWithElevenLabs(clean, voiceModeState){
     const audio=new Audio(url);
     window.__primorisElevenAudio=audio;
     audio.onended=()=>{
+      stopPrimorisAudioVisualizer();
       URL.revokeObjectURL(url);window.__primorisElevenAudio=null;
       if(overlay&&!primorisVoiceModeActive){overlay.classList.remove('active');overlay.setAttribute('aria-hidden','true')}
       if(orb){orb.style.transform='scale(1)';orb.style.filter=''}
@@ -3126,12 +3166,14 @@ async function speakWithElevenLabs(clean, voiceModeState){
       }
     };
     audio.onerror=()=>{
-      const msg='O navegador não conseguiu reproduzir o áudio da ElevenLabs.';
+      stopPrimorisAudioVisualizer();
+      const msg='O navegador não conseguiu reproduzir o áudio do serviço de voz configurado.';
       console.warn('ElevenLabs audio:',msg);
       const status=document.getElementById('voiceSettingsStatus');
       if(status)status.textContent=msg;
     };
     await audio.play();
+    startPrimorisAudioVisualizer(audio);
     return true;
   }catch(e){
     const message=String(e?.message||e||'Falha desconhecida');
@@ -3147,20 +3189,18 @@ window.speakText=function(text){
   const clean=String(text).replace(/https?:\/\/\S+/g,'').replace(/[*_\`~]/g,'').replace(/#{1,6}\s+/g,'').replace(/\s+/g,' ').trim();
   if(!clean)return;
   if(window.__primorisElevenAudio){try{window.__primorisElevenAudio.pause();window.__primorisElevenAudio.currentTime=0}catch(e){}window.__primorisElevenAudio=null}
-  // ElevenLabs é a voz principal. Se o servidor/conta não estiver disponível,
-  // mantém o SpeechSynthesis como fallback para não deixar o ORION mudo.
+  // Não troca para a voz do Chrome: se o serviço principal falhar, informa o erro.
+  if(primorisVoiceModeActive&&voiceListening){voicePausedForSpeech=true;voiceManualStop=true;voiceFinalText='';try{voiceRecognition?.stop()}catch(e){}}
   speakWithElevenLabs(clean,{pauseRecognition:true}).then(ok=>{
-    if(ok)return;
-    if(!speechSupported())return;
-    try{
-      if(primorisVoiceModeActive&&voiceListening){voicePausedForSpeech=true;voiceManualStop=true;voiceFinalText='';try{voiceRecognition?.stop()}catch(e){}}
-      const synth=window.speechSynthesis;synth.cancel();const settings=getVoiceSettings();
-      const u=new SpeechSynthesisUtterance(clean);u.lang='pt-BR';u.rate=Number.isFinite(Number(settings.rate))?Number(settings.rate):0.96;u.pitch=Number.isFinite(Number(settings.pitch))?Number(settings.pitch):0.92;u.volume=Number.isFinite(Number(settings.volume))?Number(settings.volume):1;
-      const voices=synth.getVoices()||[];const preferred=preferredVoiceFromList(settings);if(preferred&&voices.some(v=>v.name===preferred.name&&v.lang===preferred.lang))u.voice=preferred;
-      u.onstart=()=>{const status=document.getElementById('voiceSettingsStatus'),voiceStatus=document.getElementById('voiceStatus');if(status)status.textContent='ORION falando...';if(voiceStatus){voiceStatus.textContent='🔊 ORION falando...';voiceStatus.classList.add('voice-speaking')}};
-      const done=()=>{const status=document.getElementById('voiceSettingsStatus'),voiceStatus=document.getElementById('voiceStatus');if(status)status.textContent='ORION pronto';if(voiceStatus){voiceStatus.textContent='🎙️ Microfone pronto';voiceStatus.classList.remove('voice-speaking')}};
-      u.onend=done;u.onerror=done;synth.resume();synth.speak(u);
-    }catch(e){console.warn('Fallback TTS:',e)}
+    if(!ok){
+      const voiceStatus=document.getElementById('voiceStatus');
+      if(voiceStatus){voiceStatus.textContent='⚠️ Serviço de voz indisponível';voiceStatus.classList.remove('voice-speaking')}
+      if(primorisVoiceModeActive&&voicePausedForSpeech){
+        voicePausedForSpeech=false;voiceManualStop=false;
+        clearTimeout(voiceRestartTimer);
+        voiceRestartTimer=setTimeout(()=>{if(primorisVoiceModeActive&&!voiceListening){try{voiceRecognition?.start()}catch(e){}}},500);
+      }
+    }
   });
 };
 
