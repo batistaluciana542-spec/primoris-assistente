@@ -82,7 +82,7 @@ aside{display:flex;flex-direction:column;gap:14px;min-width:0;padding-top:12px}
 </div>
 <script>
 (()=>{
-const $=id=>document.getElementById(id),orb=$('orb'),state=$('state'),desc=$('stateDesc'),messages=$('messages'),activities=$('activities');
+const $=id=>document.getElementById(id),orb=$('orb'),state=$('state'),desc=$('stateDesc'),messages=$('messages'),activities=$('activityList');
 let mode='idle',recognition=null,listening=false,speaking=false,activityTotal=0,utterance=null;
 const labels={idle:['EM ESPERA','Sistema pronto para receber sua solicitação.'],listening:['OUVINDO','Estou captando sua voz.'],processing:['PROCESSANDO','Analisando sua solicitação.'],speaking:['FALANDO','Resposta em áudio.']};
 function setMode(next,detail){mode=next;orb.className='orb-wrap '+(next==='idle'?'':next);state.textContent=labels[next][0];desc.textContent=detail||labels[next][1]}
