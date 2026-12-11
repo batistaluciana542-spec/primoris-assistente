@@ -2104,23 +2104,52 @@ async function applyAIAction(a){
   return null;
 }
 
+function updatePrimorisChatStatus(question,phase){
+ if(primorisVoiceModeActive)return;
+ const q=String(question||'').toLocaleLowerCase('pt-BR');
+ let area='SOLICITAÇÃO GERAL';
+ if(/agenda|calend|compromisso|evento|reuni[aã]o/.test(q))area='AGENDA E COMPROMISSOS';
+ else if(/tarefa|pendente|lembrete|prazo/.test(q))area='TAREFAS E LEMBRETES';
+ else if(/finan|gasto|despesa|saldo|entrada|dinheiro/.test(q))area='INFORMAÇÕES FINANCEIRAS';
+ else if(/estud|matéria|materia|prova|exercício/.test(q))area='ÁREA DE ESTUDOS';
+ else if(/mem[oó]ria|lembrar|prefer[eê]ncia/.test(q))area='MEMÓRIA';
+ else if(/notícia|noticia/.test(q))area='NOTÍCIAS';
+ else if(/whats|zap|mensagem/.test(q))area='WHATSAPP';
+ else if(/clima|tempo|previs[aã]o/.test(q))area='PREVISÃO DO TEMPO';
+ const messages={
+ received:['MENSAGEM RECEBIDA','PREPARANDO ANÁLISE'],
+ understand:['ENTENDENDO O PEDIDO','IDENTIFICANDO O QUE VOCÊ PRECISA'],
+ context:['ORGANIZANDO INFORMAÇÕES','REUNINDO O CONTEXTO DISPONÍVEL'],
+ local:['CONSULTANDO '+area,'VERIFICANDO DADOS DO PRIMORIS'],
+ action:['EXECUTANDO SOLICITAÇÃO','APLICANDO A AÇÃO PEDIDA'],
+ ai:['CONECTANDO À INTELIGÊNCIA','AGUARDANDO A RESPOSTA DA IA'],
+ compose:['ORGANIZANDO A RESPOSTA','PREPARANDO AS INFORMAÇÕES'],
+ done:['RESPOSTA PRONTA','SOLICITAÇÃO CONCLUÍDA'],
+ error:['NÃO FOI POSSÍVEL CONCLUIR','VERIFIQUE A MENSAGEM DE RETORNO']
+ };
+ const m=messages[phase]||messages.understand;
+ setPrimorisOrbStatus(m[0],m[1]);
+}
 $('chatForm').onsubmit=async e=>{
   e.preventDefault();const q=$('chatInput').value.trim();if(!q)return;
-  if(!primorisVoiceModeActive)setPrimorisOrbStatus('PROCESSANDO','ANALISANDO SUA SOLICITAÇÃO');
+  updatePrimorisChatStatus(q,'received');
   addChat(q,'user');$('chatInput').value='';
   addChat('Processando...','ai');const placeholder=$('chat').lastElementChild;
+    updatePrimorisChatStatus(q,'understand');
   try{
     const whatsappIntent=/\bwhats\s?app\b|\bzap\b|\b(?:mande|manda|envie|envia|enviar|avise|avisa|dispare|escreva|escreve)\s+(?:uma\s+)?(?:mensagem|msg|texto)\s+(?:para|pra|pro|no|pelo)\b/i.test(q);
     if(whatsappIntent){
       const blocked=requireSkill('whatsapp');
       if(blocked){placeholder.textContent=blocked;placeholder.className='bubble ai';speakText(blocked);return;}
     }
+    if(whatsappIntent)updatePrimorisChatStatus(q,'action');
     const whatsappResult=handleWhatsAppChatRequest(q);
     if(whatsappResult){placeholder.textContent=whatsappResult;placeholder.className='bubble ai';speakText(whatsappResult);return;}
 
     // Finanças têm prioridade e são processadas localmente antes da IA.
     // Assim comandos como "registre uma entrada de dez reais" não dependem
     // do provedor de IA nem de isPotentialActionRequest().
+    if(/finan|gasto|despesa|saldo|entrada|dinheiro/i.test(q))updatePrimorisChatStatus(q,'local');
     const directFinance=parseLocalFinanceAction(q);
     if(directFinance){
       const blocked=requireSkill('finance');
@@ -2142,6 +2171,7 @@ $('chatForm').onsubmit=async e=>{
     const actionQuery=pending?`${pending.original} ${q}`:q;
     if(pending){delete data.pendingAppointment;save();}
     if(pending||isPotentialActionRequest(q)){
+      updatePrimorisChatStatus(q,'action');
       // Compromissos explícitos são interpretados localmente primeiro:
       // não dependem de uma resposta do Gemini para reconhecer data e horário.
       const parsed=parseLocalAppointment(actionQuery);
@@ -2163,14 +2193,17 @@ $('chatForm').onsubmit=async e=>{
       }
       if(interpreted){const result=await applyAIAction(interpreted);if(result){placeholder.textContent=result;placeholder.className='bubble ai';speakText(result);return;}}
     }
+    updatePrimorisChatStatus(q,'context');
     const devResult=await handleDeveloperRequest(q);if(devResult){placeholder.textContent=devResult;placeholder.className='bubble ai';speakText(devResult);return;}
     const action=await handleNaturalAction(q);if(action){placeholder.textContent=action;placeholder.className='bubble ai';speakText(action);return;}
+    updatePrimorisChatStatus(q,'context');
     const context=buildAIContext();
     const selectedProvider=getAIProvider();
     const controller=new AbortController();
     const aiTimeout=setTimeout(()=>controller.abort(),35000);
     let r;
     try{
+      updatePrimorisChatStatus(q,'ai');
       r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',signal:controller.signal,body:JSON.stringify({message:q,context,provider:selectedProvider})});
     }finally{clearTimeout(aiTimeout);}
     const j=await r.json().catch(()=>({}));
@@ -2180,11 +2213,11 @@ $('chatForm').onsubmit=async e=>{
       throw new Error(providerName+' · '+detail+(j.model?' · modelo: '+j.model:''));
     }
     if(!j.text)throw new Error(aiProviderLabel(j.provider||selectedProvider)+' não retornou texto. Verifique o teste de IA nas Configurações.');
-    placeholder.textContent=j.text;placeholder.className='bubble ai';speakText(j.text);
+    placeholder.textContent=j.text;placeholder.className='bubble ai';updatePrimorisChatStatus(q,'done');speakText(j.text);
   }catch(err){
     const message=err?.name==='AbortError'?'A IA demorou mais de 35 segundos para responder.':(err?.message||'Falha desconhecida ao chamar a IA.');
     const visible=isPotentialActionRequest(q)?'Não consegui concluir esse comando. Nenhuma alteração foi feita. Detalhe: '+message:'Não consegui obter resposta da IA. Detalhe: '+message;
-    placeholder.textContent=visible;placeholder.className='bubble ai';speakText(visible);console.error('ORION AI:',err);
+    placeholder.textContent=visible;placeholder.className='bubble ai';updatePrimorisChatStatus(q,'error');speakText(visible);console.error('ORION AI:',err);
   }
 };
 function renderPrimorisChatCards(question,answer){
