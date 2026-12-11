@@ -746,6 +746,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <style id="primoris-ai-eye-v1">
 /* Identidade visual: Olho digital do ORION */
 .primoris-ai-eye{position:relative;width:clamp(170px,28vw,290px);aspect-ratio:1/1;margin:0 auto 22px;display:grid;place-items:center;filter:drop-shadow(0 0 28px rgba(84,232,255,.16));}
+.primoris-ai-eye.speaking{animation:orionStrongVoicePulse .42s ease-in-out infinite;filter:drop-shadow(0 0 34px rgba(50,220,255,.72))}
+@keyframes orionStrongVoicePulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 18px rgba(50,190,255,.38))}22%{transform:scale(1.13);filter:drop-shadow(0 0 38px rgba(50,220,255,.95))}48%{transform:scale(1.20);filter:drop-shadow(0 0 54px rgba(50,220,255,1))}72%{transform:scale(1.08);filter:drop-shadow(0 0 30px rgba(50,220,255,.75))}}
+.primoris-ai-eye.speaking #primorisMainEyeParticles{filter:drop-shadow(0 0 24px rgba(39,210,255,.95))}
 .primoris-ai-eye .eye-core{display:none}.primoris-ai-eye #primorisMainEyeParticles{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:3;overflow:visible;filter:drop-shadow(0 0 12px rgba(39,170,255,.5))}
 .primoris-ai-eye .eye-ring{position:absolute;border-radius:50%;border:1px solid rgba(84,232,255,.55);box-shadow:0 0 18px rgba(84,232,255,.18),inset 0 0 18px rgba(154,108,255,.08)}
 .primoris-ai-eye .r1{inset:17%;border-color:rgba(255,79,216,.42);animation:primorisEyeSpin 7s linear infinite}
@@ -3088,6 +3091,8 @@ function initPrimorisMainEyeParticles(){
 initPrimorisMainEyeParticles();
 function setSpeakingOrb(active,pulse){
  window.__primorisSpeakingActive=!!active;
+ const mainEye=document.querySelector('.primoris-ai-eye');
+ if(mainEye)mainEye.classList.toggle('speaking',!!active);
  const overlay=document.getElementById('primorisSpeakingOverlay'),orb=document.getElementById('primorisSpeakingOrb');
  if(!overlay||!orb)return;
  const shouldShow=!!active && !!primorisVoiceModeActive;
