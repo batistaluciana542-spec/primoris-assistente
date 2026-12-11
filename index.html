@@ -2161,8 +2161,8 @@ $('oppForm').onsubmit=e=>{e.preventDefault();data.opportunities.push({title:$('o
 $('gmailDraftForm')?.addEventListener('submit',createGmailDraft);
 
 function isPotentialActionRequest(q){
-  return /\b(lembre?-me|lembra|lembrete|adicione|adiciona|crie|cria|anote|anota|registre|registra|marcar|marque|marca|agendar|agende|agenda|agendo|salve|salva|guarde|guarda|lance|lan[cç]a|preciso|quero|gostaria|poderia|pode)\b/i.test(q)
-    && /\b(lembre?-me|lembra|lembrete|adicione|adiciona|crie|cria|anote|anota|registre|registra|marcar|marque|marca|agendar|agende|agenda|agendo|salve|salva|guarde|guarda|lance|lan[cç]a|despesa|gasto|entrada|receita|ganho|dinheiro|financeir[oa]|tarefa|compromisso|evento|reuni[aã]o|consulta|estudar|estudo|estudos|oportunidade|oportunidades|plano de estudos|sess[aã]o)\b/i.test(q);
+  return /\b(lembre?-me|lembra|lembrete|adicione|adiciona|crie|cria|anote|anota|registre|registra|marcar|marque|marca|agendar|agende|agenda|agendo|salve|salva|guarde|guarda|lance|lan[cç]a|preciso|quero|gostaria|poderia|pode|conclua|concluir|conclui|finalize|finalizar|edite|editar|altere|alterar|mude|mudar|exclua|excluir|apague|apagar|remova|remover)\b/i.test(q)
+    && /\b(lembre?-me|lembra|lembrete|adicione|adiciona|crie|cria|anote|anota|registre|registra|marcar|marque|marca|agendar|agende|agenda|agendo|salve|salva|guarde|guarda|lance|lan[cç]a|despesa|gasto|entrada|receita|ganho|dinheiro|financeir[oa]|tarefa|tarefas|compromisso|evento|reuni[aã]o|consulta|estudar|estudo|estudos|oportunidade|oportunidades|plano de estudos|sess[aã]o|mem[oó]ria|mem[oó]rias|anota[cç][aã]o|anota[cç][oõ]es)\b/i.test(q);
 }
 function parseLocalAppointment(q){
   const intent=/(?:\b(?:marcar|marque|marca|agendar|agende|agenda|criar|crie)\b.*\b(?:compromisso|evento|reuni[aã]o|consulta)\b|\b(?:compromisso|evento|reuni[aã]o|consulta)\b.*\b(?:marcar|marque|marca|agendar|agende|agenda|criar|crie)\b)/i;
@@ -2338,7 +2338,7 @@ async function applyAIAction(a){
   }
   if(a.type==='complete_task'||a.type==='update_task'){
     const target=String(a.target||'').trim();
-    const normalize=value=>String(value||'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim();
+    const normalize=value=>String(value||'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
     const key=normalize(target);
     const matches=(data.tasks||[]).filter(x=>key&&normalize(x.title).includes(key));
     if(matches.length!==1)return matches.length?'Encontrei mais de uma tarefa parecida. Informe o título completo.':'Não encontrei essa tarefa. Informe o título como aparece na lista.';
@@ -2349,8 +2349,8 @@ async function applyAIAction(a){
     }
     let changed=false;
     if(typeof a.title==='string'&&a.title.trim()){task.title=a.title.trim();changed=true;}
-    if(typeof a.date==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(a.date)){task.dueDate=a.date;changed=true;}
-    if(typeof a.time==='string'&&/^\\d{2}:\\d{2}$/.test(a.time)){task.dueTime=a.time;changed=true;}
+    if(typeof a.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(a.date)){task.dueDate=a.date;changed=true;}
+    if(typeof a.time==='string'&&/^\d{2}:\d{2}$/.test(a.time)){task.dueTime=a.time;changed=true;}
     if(['alta','media','baixa'].includes(String(a.priority||'').toLowerCase())){task.priority=String(a.priority).toLowerCase();changed=true;}
     if(!changed)return 'Não identifiquei qual informação da tarefa deve ser alterada. Diga o novo título, prazo, horário ou prioridade.';
     save();render();return `Tarefa atualizada: “${task.title}”.`;
@@ -2358,7 +2358,7 @@ async function applyAIAction(a){
   if(a.type==='delete_memory'||a.type==='update_memory'){
     normalizeMemories();
     const target=String(a.target||'').trim();
-    const normalize=value=>String(value||'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim();
+    const normalize=value=>String(value||'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
     const key=normalize(target);
     const matches=(data.memories||[]).filter(x=>key&&normalize(x.text).includes(key));
     if(matches.length!==1)return matches.length?'Encontrei mais de uma memória parecida. Informe o texto completo.':'Não encontrei essa memória. Informe parte do texto salvo.';
