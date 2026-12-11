@@ -79,7 +79,7 @@ input,textarea,select{width:100%;border:1px solid var(--line);background:#080a15
 .primoris-speaking-orb::before,.primoris-speaking-orb::after{content:"";position:absolute;inset:7%;border:1px solid rgba(91,202,255,.22);border-radius:50%;pointer-events:none;animation:primorisOrbSpin 24s linear infinite}
 .primoris-speaking-orb::after{inset:0;border-style:dashed;opacity:.55;animation-direction:reverse;animation-duration:48s}
 #primorisSpeakingParticles{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
-.primoris-speaking-label{position:absolute;left:12%;right:12%;top:50%;bottom:auto;transform:translateY(-50%);text-align:center;color:#fff;font:800 12px Orbitron, sans-serif;letter-spacing:.16em;line-height:1.6;text-shadow:0 0 12px #35d9ff,0 0 24px rgba(171,83,255,.8);pointer-events:none;white-space:normal}.primoris-speaking-label span{display:block;margin-top:5px;font:700 10px Rajdhani,sans-serif;letter-spacing:.22em;opacity:.9}
+.primoris-speaking-label{position:absolute;left:15%;right:15%;top:50%;bottom:auto;transform:translateY(-50%);min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:15px 18px;text-align:center;color:#fff;background:linear-gradient(145deg,rgba(3,35,83,.88),rgba(4,15,48,.94));border:1px solid rgba(95,205,255,.72);border-radius:13px;box-shadow:0 0 16px rgba(28,163,255,.38),inset 0 0 20px rgba(20,115,255,.18);backdrop-filter:blur(8px);pointer-events:none;white-space:normal}.primoris-speaking-label small{font:700 9px Orbitron,sans-serif;letter-spacing:.24em;color:#79eaff;text-transform:uppercase}.primoris-speaking-label strong{font:800 clamp(15px,3.8vw,22px) Rajdhani,sans-serif;letter-spacing:.02em;line-height:1.1;text-shadow:0 0 12px rgba(76,195,255,.8)}.primoris-speaking-label span{font:700 9px Rajdhani,sans-serif;letter-spacing:.18em;opacity:.78;text-transform:uppercase}@media(max-width:600px){.primoris-speaking-label{left:10%;right:10%;min-height:100px;padding:12px}.primoris-speaking-label strong{font-size:17px}}
 .primoris-speaking-label span{font-size:.72em;letter-spacing:.16em;opacity:.8}
 @keyframes primorisOrbSpin{to{transform:rotate(360deg)}}
 @keyframes primorisOrbRing{0%,100%{transform:scale(.96);opacity:.45}50%{transform:scale(1.06);opacity:1}}
@@ -3091,13 +3091,14 @@ function initPrimorisMainEyeParticles(){
 }
 initPrimorisMainEyeParticles();
 function setPrimorisOrbStatus(title,detail){
- const label=document.getElementById("primorisSpeakingStatus");
- if(!label)return;
- label.innerHTML=String(title||"PRIMORIS").replace(/[<>]/g,"")+"<br><span>"+String(detail||"").replace(/[<>]/g,"")+"</span>";
+ const heading=document.getElementById("primorisSpeakingStatusTitle");
+ const sub=document.getElementById("primorisSpeakingStatusDetail");
+ if(heading)heading.textContent=String(title||"PRIMORIS");
+ if(sub)sub.textContent=String(detail||"");
 }
 function setSpeakingOrb(active,pulse){
  window.__primorisSpeakingActive=!!active;
- if(active)setPrimorisOrbStatus("PRIMORIS","RESPONDENDO");
+ if(active)setPrimorisOrbStatus("Respondendo","GERANDO RESPOSTA");
  const mainEye=document.querySelector('.primoris-ai-eye');
  if(mainEye)mainEye.classList.toggle('speaking',!!active);
  const overlay=document.getElementById('primorisSpeakingOverlay'),orb=document.getElementById('primorisSpeakingOrb');
@@ -3257,9 +3258,9 @@ async function speakWithElevenLabs(clean, voiceModeState){
     const status=document.getElementById('voiceSettingsStatus');
     const voiceStatus=document.getElementById('voiceStatus');
     if(status)status.textContent='ORION gerando voz...';
-    if(primorisVoiceModeActive)setPrimorisOrbStatus('PRIMORIS','PREPARANDO RESPOSTA');
+    if(primorisVoiceModeActive)setPrimorisOrbStatus('Analisando pedido','PREPARANDO RESPOSTA');
     if(voiceStatus){voiceStatus.textContent='🔊 ORION falando...';voiceStatus.classList.add('voice-speaking')}
-    if(primorisVoiceModeActive)setPrimorisOrbStatus('PRIMORIS','RESPONDENDO');
+    if(primorisVoiceModeActive)setPrimorisOrbStatus('Respondendo','SÍNTESE DE VOZ ATIVA');
     if(overlay&&primorisVoiceModeActive){overlay.classList.add('active');overlay.setAttribute('aria-hidden','false')}
     if(orb)orb.style.transform='scale(1.12)';
     const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:clean})});
@@ -3497,7 +3498,7 @@ function togglePrimorisVoiceMode(){
   overlay.setAttribute('aria-hidden',primorisVoiceModeActive?'false':'true');
   document.body.classList.toggle('primoris-voice-mode-open',primorisVoiceModeActive);
   if(primorisVoiceModeActive){
-    setPrimorisOrbStatus('PRIMORIS','OUVINDO VOCÊ');
+    setPrimorisOrbStatus('Estou ouvindo','MICROFONE ATIVO');
     if(orb){orb.style.transform='scale(1)';orb.style.filter='';}
     const status=document.getElementById('voiceStatus');
     if(status)status.textContent='🎙️ Modo voz ativo · fale com o ORION';
@@ -3603,7 +3604,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   <button class="primoris-voice-close" type="button" onclick="closePrimorisVoiceMode()">× Fechar modo voz</button>
   <div class="primoris-speaking-orb" id="primorisSpeakingOrb">
     <canvas id="primorisSpeakingParticles" aria-label="Esfera animada do PRIMORIS"></canvas>
-    <div class="primoris-speaking-label" id="primorisSpeakingStatus">PRIMORIS<br><span>AGUARDANDO</span></div>
+    <div class="primoris-speaking-label" id="primorisSpeakingStatus"><small>PRIMORIS AI</small><strong id="primorisSpeakingStatusTitle">Aguardando</strong><span id="primorisSpeakingStatusDetail">SISTEMA PRONTO</span></div>
   </div>
 </div><script id="skills-real-actions">
 (function(){
