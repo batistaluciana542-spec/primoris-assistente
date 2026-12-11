@@ -746,8 +746,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <style id="primoris-ai-eye-v1">
 /* Identidade visual: Olho digital do ORION */
 .primoris-ai-eye{position:relative;width:clamp(170px,28vw,290px);aspect-ratio:1/1;margin:0 auto 22px;display:grid;place-items:center;filter:drop-shadow(0 0 28px rgba(84,232,255,.16));}
-.primoris-ai-eye.speaking{animation:orionStrongVoicePulse .42s ease-in-out infinite;filter:drop-shadow(0 0 34px rgba(50,220,255,.72))}
-@keyframes orionStrongVoicePulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 18px rgba(50,190,255,.38))}22%{transform:scale(1.13);filter:drop-shadow(0 0 38px rgba(50,220,255,.95))}48%{transform:scale(1.20);filter:drop-shadow(0 0 54px rgba(50,220,255,1))}72%{transform:scale(1.08);filter:drop-shadow(0 0 30px rgba(50,220,255,.75))}}
+.primoris-ai-eye.speaking{filter:drop-shadow(0 0 34px rgba(50,220,255,.72))}
 .primoris-ai-eye.speaking #primorisMainEyeParticles{filter:drop-shadow(0 0 24px rgba(39,210,255,.95))}
 .primoris-ai-eye .eye-core{display:none}.primoris-ai-eye #primorisMainEyeParticles{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:3;overflow:visible;filter:drop-shadow(0 0 12px rgba(39,170,255,.5))}
 .primoris-ai-eye .eye-ring{position:absolute;border-radius:50%;border:1px solid rgba(84,232,255,.55);box-shadow:0 0 18px rgba(84,232,255,.18),inset 0 0 18px rgba(154,108,255,.08)}
@@ -3045,16 +3044,20 @@ function initPrimorisMainEyeParticles(){
  if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);
  resize();
  const draw=()=>{
-  requestAnimationFrame(draw);t+=.012;
+  requestAnimationFrame(draw);
   const active=!!window.__primorisSpeakingActive;
   const audioLevel=Math.max(0,Math.min(1,primorisOrbAudioLevel||0));
-  const target=active?Math.min(1,.10+audioLevel*2.8+(primorisOrbPulse||0)*.12):.025;
-  level+=(target-level)*(active?.24:.08);
+  const speechPulse=Math.max(0,Math.min(1,primorisOrbPulse||0));
+  const voiceEnergy=Math.max(audioLevel,speechPulse*.72);
+  t+=.008+voiceEnergy*.035;
+  const target=active?Math.min(1,voiceEnergy):.025;
+  level+=(target-level)*(active?.34:.10);
+  primorisOrbPulse*=.88;
   ctx.clearRect(0,0,w,h);
   const cx=w/2,cy=h/2,unit=Math.min(w,h);
-  const beat=active?(1+level*.20+Math.sin(t*7)*(.008+level*.018)):1;
+  const beat=active?(1+level*.30):1;
   for(let ring=0;ring<10;ring++){
-   ctx.beginPath();const base=unit*(.17+ring*.027)*beat,phase=t*(ring%2?1.35:-1.05)+ring*.79;
+   ctx.beginPath();const base=unit*(.17+ring*.027)*beat,phase=t*(ring%2?1.35:-1.05)+ring*.79+voiceEnergy*.16;
    for(let i=0;i<=240;i++){
     const a=i/240*Math.PI*2;
     const wave=Math.sin(a*3+phase)*(.025+level*.13)+Math.sin(a*5-phase*1.2)*(.018+level*.085)+Math.cos(a*2+phase*.7)*(.025+level*.055);
@@ -3064,7 +3067,7 @@ function initPrimorisMainEyeParticles(){
    ctx.closePath();ctx.strokeStyle='rgba(75,190,255,'+(.18+level*.78-ring*.009)+')';
    ctx.lineWidth=(ring%3===0?1.8:1.05)+level*1.5;ctx.shadowBlur=12+level*34;ctx.shadowColor='#35cfff';ctx.stroke();
   }
-  const coreR=unit*(.105+level*.045)*beat;
+  const coreR=unit*(.105+level*.075)*beat;
   const gradient=ctx.createRadialGradient(cx-coreR*.22,cy-coreR*.28,coreR*.04,cx,cy,coreR*1.35);
   gradient.addColorStop(0,'rgba(245,255,255,.98)');
   gradient.addColorStop(.18,'rgba(75,235,255,.96)');
@@ -3124,7 +3127,7 @@ function speakText(text){
    u.lang=v?.lang||'pt-BR';u.rate=s.rate;u.pitch=s.pitch;u.volume=s.volume;
    if(v)u.voice=v;
    u.onstart=()=>setSpeakingOrb(true,false);
-   u.onboundary=()=>setSpeakingOrb(true,true);
+   u.onboundary=()=>{primorisOrbPulse=1;setSpeakingOrb(true,true)};
    u.onend=()=>setSpeakingOrb(false);
    u.onerror=()=>setSpeakingOrb(false);
    window.speechSynthesis.resume();
