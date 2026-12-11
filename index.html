@@ -75,9 +75,10 @@ input,textarea,select{width:100%;border:1px solid var(--line);background:#080a15
 #primorisSpeakingOverlay.active{display:flex}
 .primoris-voice-close{position:absolute;top:24px;right:20px;z-index:2;border:1px solid rgba(91,224,255,.45);background:rgba(8,8,28,.72);color:#fff;border-radius:999px;padding:10px 16px;font-weight:800;cursor:pointer;box-shadow:0 0 18px rgba(84,232,255,.18)}
 .primoris-voice-close:active{transform:scale(.97)}
-.primoris-speaking-orb{width:min(68vw,410px);height:min(68vw,410px);border-radius:50%;position:relative;isolation:isolate;background:radial-gradient(circle at 34% 27%,#fff 0%,#baf4ff 7%,#58dcff 18%,#6356ff 38%,#9a22ff 57%,#210047 76%,#04000c 100%);box-shadow:0 0 28px rgba(82,225,255,.95),0 0 80px rgba(106,66,255,.95),0 0 170px rgba(0,224,255,.4);transform:scale(1);transition:transform 90ms cubic-bezier(.2,.8,.2,1),filter 120ms ease}
-.primoris-speaking-orb::before{content:"";position:absolute;inset:-10px;border-radius:50%;background:conic-gradient(from 0deg,rgba(73,224,255,.9),rgba(154,34,255,.15),rgba(73,224,255,.8));filter:blur(8px);z-index:-1;animation:primorisOrbSpin 3s linear infinite}
-.primoris-speaking-orb::after{content:"";position:absolute;inset:-30px;border-radius:50%;border:2px solid rgba(91,224,255,.55);box-shadow:0 0 35px rgba(123,72,255,.5);animation:primorisOrbRing 2.4s ease-in-out infinite}
+.primoris-speaking-orb{width:min(76vw,460px);height:min(76vw,460px);border-radius:50%;position:relative;isolation:isolate;transform:scale(1);transition:transform 90ms ease,filter 120ms ease;filter:drop-shadow(0 0 24px rgba(39,170,255,.55))}
+.primoris-speaking-orb::before,.primoris-speaking-orb::after{content:"";position:absolute;inset:7%;border:1px solid rgba(91,202,255,.22);border-radius:50%;pointer-events:none;animation:primorisOrbSpin 24s linear infinite}
+.primoris-speaking-orb::after{inset:0;border-style:dashed;opacity:.55;animation-direction:reverse;animation-duration:48s}
+#primorisSpeakingParticles{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
 .primoris-speaking-label{position:absolute;left:0;right:0;bottom:12%;text-align:center;color:#fff;font-weight:800;letter-spacing:.2em;font-size:13px;text-shadow:0 0 12px #35d9ff,0 0 24px rgba(171,83,255,.8);pointer-events:none}
 .primoris-speaking-label span{font-size:.72em;letter-spacing:.16em;opacity:.8}
 @keyframes primorisOrbSpin{to{transform:rotate(360deg)}}
@@ -2986,6 +2987,53 @@ function testSelectedVoice(){
   const status=document.getElementById('voiceSettingsStatus');
   if(status)status.textContent='Testando: '+v.name;
 }
+/* Esfera orgânica de filamentos, recuperada do visual anterior que reagia durante a fala. */
+let primorisOrbCanvasFrame=0,primorisOrbCanvasReady=false,primorisOrbAudioLevel=0,primorisOrbPulse=0;
+function initPrimorisSpeakingParticles(){
+ const canvas=document.getElementById('primorisSpeakingParticles');
+ if(!canvas||primorisOrbCanvasReady)return;
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ primorisOrbCanvasReady=true;
+ let w=0,h=0,t=0,level=0;
+ const resize=()=>{const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);w=rect.width;h=rect.height;canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));ctx.setTransform(dpr,0,0,dpr,0,0)};
+ if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);
+ resize();
+ const draw=()=>{
+  primorisOrbCanvasFrame=requestAnimationFrame(draw);
+  t+=.012;
+  const overlay=document.getElementById('primorisSpeakingOverlay');
+  const active=!!overlay?.classList.contains('active');
+  const target=active?Math.max(.18,Math.min(.9,.28+primorisOrbAudioLevel*.85+primorisOrbPulse*.2)):.035;
+  level+=(target-level)*.08;primorisOrbPulse*=.90;
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2,cy=h/2,unit=Math.min(w,h);
+  for(let ring=0;ring<7;ring++){
+   ctx.beginPath();
+   const base=unit*(.235+ring*.018);
+   const phase=t*(ring%2?.72:-.58)+ring*.83;
+   for(let i=0;i<=240;i++){
+    const a=i/240*Math.PI*2;
+    const wave=Math.sin(a*3+phase)*(.025+level*.035)+Math.sin(a*5-phase*1.3)*(.014+level*.025)+Math.cos(a*2+phase*.7)*.018;
+    const r=base*(1+wave);
+    const tilt=.72+Math.sin(phase*.35)*.055;
+    const x=cx+Math.cos(a+phase*.12)*r,y=cy+Math.sin(a+phase*.12)*r*tilt;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   ctx.closePath();
+   ctx.strokeStyle='rgba(65,'+(164+ring*10)+',255,'+(.19+level*.65-ring*.012)+')';
+   ctx.lineWidth=ring%3===0?1.55:.9;ctx.shadowBlur=ring%2?10:18;ctx.shadowColor='#27aaff';ctx.stroke();
+  }
+  ctx.shadowBlur=0;
+  for(let i=0;i<42;i++){
+   const a=i/42*Math.PI*2+t*(i%2?.105:-.075),r=unit*(.285+Math.sin(t*.8+i*1.7)*.012)+level*unit*.025;
+   const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.76;
+   ctx.beginPath();ctx.arc(x,y,i%6===0?1.6:.85,0,Math.PI*2);
+   ctx.fillStyle='rgba(145,224,255,'+(.2+level*.8)+')';ctx.fill();
+  }
+ };
+ draw();
+}
+initPrimorisSpeakingParticles();
 function setSpeakingOrb(active,pulse){
  const overlay=document.getElementById('primorisSpeakingOverlay'),orb=document.getElementById('primorisSpeakingOrb');
  if(!overlay||!orb)return;
@@ -2993,7 +3041,8 @@ function setSpeakingOrb(active,pulse){
  overlay.classList.toggle('active',shouldShow);
  overlay.setAttribute('aria-hidden',shouldShow?'false':'true');
  if(shouldShow){
-   orb.style.transform='scale('+(pulse?'1.13':'1')+')';
+   primorisOrbPulse=Math.max(primorisOrbPulse,pulse?1:.35);
+   orb.style.transform='scale('+(pulse?'1.04':'1')+')';
    clearTimeout(window.__primorisOrbTimer);
    window.__primorisOrbTimer=setTimeout(()=>{if(overlay.classList.contains('active'))orb.style.transform='scale(1)'},150);
  }else{
@@ -3091,6 +3140,7 @@ let primorisOrbFrame=0, primorisAudioContext=null, primorisAudioSource=null, pri
 function stopPrimorisAudioVisualizer(){
   if(primorisOrbFrame)cancelAnimationFrame(primorisOrbFrame);
   primorisOrbFrame=0;
+  primorisOrbAudioLevel=0;
   const orb=document.getElementById('primorisSpeakingOrb');
   if(orb){orb.style.transform='scale(1)';orb.style.filter='';}
   try{primorisAudioSource?.disconnect()}catch(e){}
@@ -3117,6 +3167,7 @@ function startPrimorisAudioVisualizer(audio){
       primorisAudioAnalyser.getByteFrequencyData(data);
       let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];
       const level=(sum/data.length)/255;
+      primorisOrbAudioLevel=level;
       const scale=1.015+level*.30;
       orb.style.transform='scale('+scale.toFixed(3)+')';
       orb.style.filter='brightness('+(1+level*.75).toFixed(2)+') drop-shadow(0 0 '+Math.round(18+level*42)+'px rgba(84,225,255,.8))';
@@ -3474,6 +3525,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 <div id="primorisSpeakingOverlay" aria-hidden="true">
   <button class="primoris-voice-close" type="button" onclick="closePrimorisVoiceMode()">× Fechar modo voz</button>
   <div class="primoris-speaking-orb" id="primorisSpeakingOrb">
+    <canvas id="primorisSpeakingParticles" aria-label="Esfera animada do PRIMORIS"></canvas>
     <div class="primoris-speaking-label">ORION<br><span>CONVERSANDO</span></div>
   </div>
 </div><script id="skills-real-actions">
