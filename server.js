@@ -1483,6 +1483,14 @@ app.put("/api/owner/data",requireOwner,async(req,res)=>{
     }
     const currentRevision=Number(current.revision||1);
     if(currentRevision!==baseRevision) return res.status(409).json({error:"sync_conflict",details:"A nuvem recebeu outra alteração. Atualize para mesclar a versão mais recente.",revision:currentRevision});
+    const stableJson=value=>{
+      if(Array.isArray(value)) return "["+value.map(stableJson).join(",")+"]";
+      if(value&&typeof value==="object") return "{"+Object.keys(value).sort().map(key=>JSON.stringify(key)+":"+stableJson(value[key])).join(",")+"}";
+      return JSON.stringify(value);
+    };
+    if(stableJson(current.payload)===stableJson(payload)){
+      return res.json({ok:true,unchanged:true,revision:currentRevision,updatedAt:null});
+    }
     const {error:backupError}=await supabase.from("primoris_private_backups").insert({
       payload:current.payload,
       revision:currentRevision,
