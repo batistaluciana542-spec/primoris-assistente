@@ -2165,8 +2165,8 @@ $('chatForm').onsubmit=async e=>{
     placeholder.textContent=visible;placeholder.className='bubble ai';speakText(visible);console.error('ORION AI:',err);
   }
 };
-function addChat(t,c){/* Respostas somente por voz; não exibir balões nem histórico. */}
-function clearChat(){const chat=$('chat');if(chat)chat.innerHTML=''}
+function addChat(t,c){const avatar=c==='ai'?'<img class="primoris-avatar" src="/primoris-avatar.svg" alt="ORION">':'';$('chat').insertAdjacentHTML('beforeend',`<div class="bubble ${c} ${c==='ai'?'ai-bubble':''}">${avatar}<span class="bubble-text">${escapeHtml(t)}</span></div>`);$('chat').scrollTop=$('chat').scrollHeight}
+function clearChat(){$('chat').innerHTML=''}
 function localAI(q){
   const t=q.toLowerCase();
   if(/oi|olá|ola|bom dia|boa tarde|boa noite/.test(t))return 'Olá, Anthony. ORION online e pronto para ajudar.';
