@@ -550,14 +550,14 @@ input:focus,textarea:focus,select:focus{border-color:rgba(97,231,255,.5);box-sha
 /* Cartões dinâmicos da interface de CHAT (não aparecem no modo voz). */
 #page-assistant .primoris-chat-cards{position:relative;z-index:4;width:min(100%,900px);margin:0 auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:12px;padding:12px 8px 22px;pointer-events:auto}
 #page-assistant .primoris-chat-card{flex:1 1 210px;max-width:310px;min-width:0;padding:14px;border:1px solid rgba(75,190,255,.42);border-radius:14px;background:linear-gradient(145deg,rgba(5,35,78,.94),rgba(7,17,43,.96));box-shadow:0 0 22px rgba(24,143,255,.16),inset 0 0 20px rgba(34,130,255,.08);backdrop-filter:blur(12px);color:#e8f7ff;animation:primorisCardIn .42s ease both}
-#page-assistant .primoris-chat-card.featured{flex-basis:100%;max-width:650px}
+#page-assistant .primoris-chat-card.featured{flex:0 1 390px;width:90%;max-width:390px;padding:11px 13px}
 #page-assistant .primoris-chat-card small{display:block;color:#68dcff;font:700 9px Orbitron,sans-serif;letter-spacing:.18em;text-transform:uppercase;margin-bottom:7px}
 #page-assistant .primoris-chat-card strong{display:block;font:700 16px Rajdhani,sans-serif;margin-bottom:5px}
 #page-assistant .primoris-chat-card p{margin:0;color:#b9d4e9;font:500 12px Rajdhani,sans-serif;line-height:1.45}
 #page-assistant .primoris-chat-card .card-meta{margin-top:9px;color:#67d9ff;font-size:10px;letter-spacing:.08em}
 @keyframes primorisCardIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 body.primoris-voice-mode-open #page-assistant .primoris-chat-cards{display:none!important}
-@media(max-width:600px){#page-assistant .primoris-chat-cards{gap:8px;padding:10px 5px 16px}#page-assistant .primoris-chat-card{flex:1 1 145px;padding:11px;max-width:none}#page-assistant .primoris-chat-card.featured{flex-basis:100%}}
+@media(max-width:600px){#page-assistant .primoris-chat-cards{gap:8px;padding:8px 5px 12px}#page-assistant .primoris-chat-card{flex:1 1 145px;padding:11px;max-width:none}#page-assistant .primoris-chat-card.featured{flex:0 1 390px;width:90%;max-width:390px;padding:10px 12px}#page-assistant .primoris-chat-card.featured small{font-size:8px;margin-bottom:4px}#page-assistant .primoris-chat-card.featured strong{font-size:14px;margin-bottom:3px}#page-assistant .primoris-chat-card.featured p{font-size:11px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#page-assistant .primoris-chat-card.featured .card-meta{margin-top:5px;font-size:9px}}
 /* Interface limpa: conversa sem balões, histórico ou textos auxiliares. */
 #page-assistant .ai-identity h2,#page-assistant .ai-identity p,#page-assistant .ai-eyebrow,#page-assistant .ai-suggestions,#page-assistant #chat,#page-assistant #voiceStatus,#page-assistant .ai-clear-btn,#page-assistant .ai-composer-meta{display:none!important}
 #page-assistant .ai-topbar{min-height:54px}
