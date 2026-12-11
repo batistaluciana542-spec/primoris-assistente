@@ -1646,6 +1646,9 @@ let ownerAuthenticated=false;
 let ownerCloudReady=false;
 let ownerSyncTimer=null;
 let ownerSyncBusy=false;
+let ownerRevision=0;
+let ownerPollTimer=null;
+const OWNER_SYNC_POLL_MS=30000;
 function ownerStatus(message,isError=true){const el=$('primorisOwnerStatus');if(el){el.textContent=message||'';el.style.color=isError?'#ffb5c1':'#78f0c0'}}
 function ownerGate(show){const el=$('primorisOwnerGate');if(el)el.style.display=show?'flex':'none'}
 function ownerLocalPayload(){return {version:1,updatedAt:new Date().toISOString(),primoris:data,finances:loadFinanceData()}}
@@ -1679,6 +1682,7 @@ async function syncPrimorisOwnerData(){
   const current=await read.json().catch(()=>({}));
   if(!read.ok)throw new Error(current.details||'Armazenamento seguro indisponível.');
   let payload;
+  const baseRevision=Number(current.revision||0);
   if(current.exists){
    payload=mergeOwnerPayload(current.payload);
    localStorage.setItem(KEY,JSON.stringify(data));
@@ -1689,11 +1693,18 @@ async function syncPrimorisOwnerData(){
   }else{
    payload=ownerLocalPayload();
   }
-  const write=await fetch('/api/owner/data',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({payload})});
+  const write=await fetch('/api/owner/data',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({payload,baseRevision})});
   const result=await write.json().catch(()=>({}));
+  if(write.status===409){
+   ownerRevision=Number(result.revision??baseRevision);
+   ownerCloudReady=true;
+   ownerStatus('Outra sessão alterou os dados. A sincronização será refeita com a versão mais recente.',false);
+   return false;
+  }
   if(!write.ok)throw new Error(result.details||'Não foi possível sincronizar os dados.');
+  ownerRevision=Number(result.revision||baseRevision+1);
   ownerCloudReady=true;
-  ownerStatus('Dados sincronizados com armazenamento privado.',false);
+  ownerStatus('Dados sincronizados. Versão '+ownerRevision+'.',false);
   return true;
  }catch(e){
   ownerCloudReady=false;
@@ -1706,6 +1717,13 @@ function queuePrimorisOwnerSync(){
  if(!ownerAuthenticated||!ownerCloudReady)return;
  clearTimeout(ownerSyncTimer);
  ownerSyncTimer=setTimeout(()=>syncPrimorisOwnerData(),1400);
+}
+function startPrimorisOwnerPolling(){
+ if(ownerPollTimer)clearInterval(ownerPollTimer);
+ ownerPollTimer=setInterval(()=>{if(document.visibilityState==='visible')syncPrimorisOwnerData()},OWNER_SYNC_POLL_MS);
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&ownerAuthenticated)syncPrimorisOwnerData();
+ });
 }
 async function loginPrimorisOwner(event){
  if(event)event.preventDefault();
@@ -1723,6 +1741,7 @@ async function loginPrimorisOwner(event){
   if(input)input.value='';
   ownerGate(false);
   const synced=await syncPrimorisOwnerData();
+  startPrimorisOwnerPolling();
   if(!synced)toast('Acesso liberado. Os dados locais foram preservados.');
  }catch(e){ownerStatus(e.message||'Falha ao entrar.')}
  finally{if(button)button.disabled=false}
@@ -1742,6 +1761,7 @@ async function initPrimorisOwnerAccess(){
    ownerAuthenticated=true;
    ownerGate(false);
    await syncPrimorisOwnerData();
+   startPrimorisOwnerPolling();
    return;
   }
   ownerStatus('Acesso bloqueado até a autenticação.',false);
