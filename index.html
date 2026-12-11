@@ -2990,7 +2990,7 @@ function testSelectedVoice(){
   if(status)status.textContent='Testando: '+v.name;
 }
 /* Esfera orgânica de filamentos, recuperada do visual anterior que reagia durante a fala. */
-let primorisOrbCanvasFrame=0,primorisOrbCanvasReady=false,primorisOrbAudioLevel=0,primorisOrbPulse=0,primorisOrbLow=0,primorisOrbMid=0,primorisOrbHigh=0;
+let primorisOrbCanvasFrame=0,primorisOrbCanvasReady=false,primorisOrbAudioLevel=0,primorisOrbPulse=0;
 function initPrimorisSpeakingParticles(){
  const canvas=document.getElementById('primorisSpeakingParticles');
  if(!canvas||primorisOrbCanvasReady)return;
@@ -3050,8 +3050,8 @@ function initPrimorisMainEyeParticles(){
   const speechPulse=Math.max(0,Math.min(1,primorisOrbPulse||0));
   const voiceEnergy=Math.max(audioLevel*.68,speechPulse*.58);
   t+=.018+voiceEnergy*.045;
-  const target=active?Math.min(.48,voiceEnergy*.58):.018;
-  level+=(target-level)*(active?.14:.07);
+  const target=active?Math.min(.72,voiceEnergy*.82):.012;
+  level+=(target-level)*(active?.22:.075);
   primorisOrbPulse*=.94;
   ctx.clearRect(0,0,w,h);
   const cx=w/2,cy=h/2,unit=Math.min(w,h);
@@ -3060,14 +3060,13 @@ function initPrimorisMainEyeParticles(){
   ctx.globalCompositeOperation='screen';
   // Filamentos orbitais irregulares, com centro vazado como na referência.
   for(let ring=0;ring<8;ring++){
-   const orbit=ring/8,base=unit*(.285+orbit*.052);
-   const tone=ring%3===0?primorisOrbLow:ring%3===1?primorisOrbMid:primorisOrbHigh;
-   const rotation=t*(ring%2?.22:-.18)+ring*1.13+tone*.20+voiceEnergy*.06;
-   const phase=t*(.78+ring*.035)+ring*1.71+tone*.7;
+   const orbit=ring/8,base=unit*(.285+orbit*.052)*beat;
+   const rotation=t*(ring%2?.22:-.18)+ring*1.13+voiceEnergy*.18;
+   const phase=t*(.78+ring*.035)+ring*1.71+voiceEnergy*.42;
    ctx.beginPath();
    for(let i=0;i<=360;i++){
     const a=i/360*Math.PI*2;
-    const wave=Math.sin(a*2+phase)*(.035+level*.035+tone*.045)+Math.sin(a*3-phase*1.3)*(.022+level*.025+tone*.035)+Math.cos(a*5+phase*.7)*(.016+tone*.018);
+    const wave=Math.sin(a*2+phase)*(.035+level*.075)+Math.sin(a*3-phase*1.3)*(.022+level*.055)+Math.cos(a*5+phase*.7)*(.016+level*.035);
     const radius=base*(1+wave),ex=Math.cos(a)*radius,ey=Math.sin(a)*radius*.82;
     const x=cx+ex*Math.cos(rotation)-ey*Math.sin(rotation);
     const y=cy+ex*Math.sin(rotation)+ey*Math.cos(rotation);
@@ -3226,22 +3225,12 @@ function startPrimorisAudioVisualizer(audio){
       if(!primorisAudioAnalyser||audio.paused||audio.ended){stopPrimorisAudioVisualizer();return;}
       const timeData=new Uint8Array(primorisAudioAnalyser.fftSize);
       primorisAudioAnalyser.getByteTimeDomainData(timeData);
-      primorisAudioAnalyser.getByteFrequencyData(data);
       let sumSquares=0,peak=0;
       for(let i=0;i<timeData.length;i++){const sample=(timeData[i]-128)/128;sumSquares+=sample*sample;peak=Math.max(peak,Math.abs(sample));}
       const rms=Math.sqrt(sumSquares/timeData.length);
-      const level=Math.min(1,Math.max(0,(rms-.008)*5.2,peak*.34));
-      let low=0,mid=0,high=0,nLow=0,nMid=0,nHigh=0;
-      for(let i=1;i<data.length;i++){
-        if(i<6){low+=data[i];nLow++;}
-        else if(i<22){mid+=data[i];nMid++;}
-        else{high+=data[i];nHigh++;}
-      }
-      low=nLow?low/(nLow*255):0;mid=nMid?mid/(nMid*255):0;high=nHigh?high/(nHigh*255):0;
-      primorisOrbLow=primorisOrbLow*.68+low*.32;
-      primorisOrbMid=primorisOrbMid*.68+mid*.32;
-      primorisOrbHigh=primorisOrbHigh*.68+high*.32;
-      primorisOrbAudioLevel=primorisOrbAudioLevel*.48+level*.52;
+      // Intensidade da voz: combina volume médio (RMS) e picos, sem separar frequências.
+      const level=Math.min(1,Math.max(0,(rms-.006)*6.2,peak*.48));
+      primorisOrbAudioLevel=primorisOrbAudioLevel*.38+level*.62;
       const pulse=1.005+primorisOrbAudioLevel*.24;
       orb.style.transform='scale('+pulse.toFixed(3)+')';
       orb.style.filter='brightness('+(1+primorisOrbAudioLevel*.9).toFixed(2)+') drop-shadow(0 0 '+Math.round(16+primorisOrbAudioLevel*55)+'px rgba(84,225,255,.85))';
