@@ -547,6 +547,12 @@ input:focus,textarea:focus,select:focus{border-color:rgba(97,231,255,.5);box-sha
 .ai-identity{display:flex;align-items:center;gap:15px;min-width:0}.ai-mark{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#171b2b,#0d101a);border:1px solid rgba(97,231,255,.2);box-shadow:0 8px 30px rgba(0,0,0,.2)}.ai-mark span{font-size:22px;color:#7eeaff;text-shadow:0 0 18px rgba(97,231,255,.7)}
 .ai-eyebrow{font:700 9px Orbitron;letter-spacing:2px;color:#6f7b97}.ai-topbar h2{margin:3px 0 2px;font-size:24px;letter-spacing:-.5px}.ai-topbar p{margin:0;color:#737e99;font-size:12px}
 .ai-top-actions{display:flex;align-items:center;gap:8px}.ai-icon-btn,.ai-voice-btn,.ai-clear-btn{height:38px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025);color:#cbd2e3;border-radius:11px;padding:0 12px;font-weight:700}.ai-icon-btn{width:38px;padding:0;font-size:20px}.ai-voice-btn span{font-size:9px;color:#65e7a9;margin-right:5px}.ai-voice-btn:hover,.ai-icon-btn:hover,.ai-clear-btn:hover{border-color:rgba(97,231,255,.3);background:rgba(97,231,255,.05)}
+/* Interface limpa: conversa sem balões, histórico ou textos auxiliares. */
+#page-assistant .ai-identity h2,#page-assistant .ai-identity p,#page-assistant .ai-eyebrow,#page-assistant .ai-suggestions,#page-assistant #chat,#page-assistant #voiceStatus,#page-assistant .ai-clear-btn,#page-assistant .ai-composer-meta{display:none!important}
+#page-assistant .ai-topbar{min-height:54px}
+#page-assistant .ai-conversation{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#page-assistant .primoris-ai-eye{margin:18px auto 26px}
+#page-assistant .ai-shell{gap:12px}
 .ai-suggestions{display:flex;gap:8px;flex-wrap:wrap;padding:18px 0 8px}.ai-suggestions button{border:1px solid rgba(255,255,255,.075);background:#0c0f17;color:#aeb7cc;border-radius:20px;padding:8px 12px;font-size:11px}.ai-suggestions button:hover{color:#fff;border-color:rgba(97,231,255,.25);background:#101722}
 .ai-conversation{position:relative;flex:1;min-height:360px;display:flex;flex-direction:column;margin-top:8px;padding:20px 4px 10px;overflow:auto}.ai-conversation:has(#chat:empty)::after{content:'Pergunte, peça ou conte o que precisa.\A O ORION está pronto.';white-space:pre;display:block;margin:auto;text-align:center;color:#59647d;font-size:14px;line-height:1.8;opacity:.8}.ai-conversation > .primoris-ai-eye{position:absolute;left:50%;top:50%;width:clamp(210px,32vw,310px);margin:0;transform:translate(-50%,-52%);z-index:1;pointer-events:none}.ai-conversation > #chat{position:relative;z-index:2;margin-top:auto!important}.ai-conversation > #voiceStatus{position:relative;z-index:3;flex:0 0 auto}
 .primoris-ai-page #chat{width:100%;max-width:850px;margin:0 auto;padding:0 8px 20px}.primoris-ai-page #chat:empty{display:none}.primoris-ai-page .bubble{max-width:78%;border-radius:18px;padding:12px 15px;margin:8px 0;font-size:14px;line-height:1.55;box-shadow:none}.primoris-ai-page .bubble.ai{background:#10141d;border:1px solid rgba(255,255,255,.06);color:#dce2ee}.primoris-ai-page .bubble.user{margin-left:auto;background:linear-gradient(135deg,#173a43,#29203d);border:1px solid rgba(97,231,255,.12);color:#f5f7fc}
@@ -2159,8 +2165,8 @@ $('chatForm').onsubmit=async e=>{
     placeholder.textContent=visible;placeholder.className='bubble ai';speakText(visible);console.error('ORION AI:',err);
   }
 };
-function addChat(t,c){const avatar=c==='ai'?'<img class="primoris-avatar" src="/primoris-avatar.svg" alt="ORION">':'';$('chat').insertAdjacentHTML('beforeend',`<div class="bubble ${c} ${c==='ai'?'ai-bubble':''}">${avatar}<span class="bubble-text">${escapeHtml(t)}</span></div>`);$('chat').scrollTop=$('chat').scrollHeight}
-function clearChat(){$('chat').innerHTML='<div class="bubble ai ai-bubble"><img class="primoris-avatar" src="/primoris-avatar.svg" alt="ORION"><span class="bubble-text">Olá, Anthony. ORION online. Pode falar.</span></div>'}
+function addChat(t,c){/* Respostas somente por voz; não exibir balões nem histórico. */}
+function clearChat(){const chat=$('chat');if(chat)chat.innerHTML=''}
 function localAI(q){
   const t=q.toLowerCase();
   if(/oi|olá|ola|bom dia|boa tarde|boa noite/.test(t))return 'Olá, Anthony. ORION online e pronto para ajudar.';
