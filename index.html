@@ -2278,6 +2278,7 @@ function buildAIContext(){
   return {
     userProfile:{name:'Anthony'},
     userName:'Anthony',
+    activeSkills:enabled,
     tasks:enabled.tasks?data.tasks||[]:[],
     events:enabled.agenda?data.events||[]:[],
     calendar:enabled.agenda?data.events||[]:[],
@@ -2312,10 +2313,10 @@ async function requestAIAction(q){
 }
 async function applyAIAction(a){
   if(!a||!a.type)return null;
-  const actionStages={task:['CRIANDO TAREFA','REGISTRANDO SUA NOVA TAREFA'],delete_task:['ATUALIZANDO TAREFAS','LOCALIZANDO A TAREFA SOLICITADA'],reminder:['CONFIGURANDO LEMBRETE','PREPARANDO DATA E NOTIFICAÇÃO'],study:['ATUALIZANDO ESTUDOS','ORGANIZANDO O CONTEÚDO DE ESTUDO'],note:['SALVANDO MEMÓRIA','REGISTRANDO A INFORMAÇÃO'],finance_local:['ATUALIZANDO FINANÇAS','VALIDANDO VALOR E CATEGORIA'],expense:['ATUALIZANDO FINANÇAS','REGISTRANDO A MOVIMENTAÇÃO'],event:['CRIANDO COMPROMISSO','PREPARANDO O EVENTO NA AGENDA'],local_message:['PREPARANDO WHATSAPP','CONFERINDO CONTATO E MENSAGEM'],opportunity:['SALVANDO OPORTUNIDADE','REGISTRANDO OS DADOS']};
+  const actionStages={task:['CRIANDO TAREFA','REGISTRANDO SUA NOVA TAREFA'],delete_task:['ATUALIZANDO TAREFAS','LOCALIZANDO A TAREFA SOLICITADA'],complete_task:['CONCLUINDO TAREFA','LOCALIZANDO A TAREFA SOLICITADA'],update_task:['EDITANDO TAREFA','VALIDANDO AS ALTERAÇÕES'],delete_memory:['EXCLUINDO MEMÓRIA','LOCALIZANDO O REGISTRO'],update_memory:['EDITANDO MEMÓRIA','VALIDANDO O NOVO CONTEÚDO'],reminder:['CONFIGURANDO LEMBRETE','PREPARANDO DATA E NOTIFICAÇÃO'],study:['ATUALIZANDO ESTUDOS','ORGANIZANDO O CONTEÚDO DE ESTUDO'],note:['SALVANDO MEMÓRIA','REGISTRANDO A INFORMAÇÃO'],finance_local:['ATUALIZANDO FINANÇAS','VALIDANDO VALOR E CATEGORIA'],expense:['ATUALIZANDO FINANÇAS','REGISTRANDO A MOVIMENTAÇÃO'],event:['CRIANDO COMPROMISSO','PREPARANDO O EVENTO NA AGENDA'],local_message:['PREPARANDO WHATSAPP','CONFERINDO CONTATO E MENSAGEM'],opportunity:['SALVANDO OPORTUNIDADE','REGISTRANDO OS DADOS']};
   const stage=actionStages[a.type];if(stage)setPrimorisOrbStatus(stage[0],stage[1]);
   const actionSkill={
-    study:'study',opportunity:'search',delete_opportunity:'search',delete_task:'tasks',
+    study:'study',opportunity:'search',delete_opportunity:'search',delete_task:'tasks',complete_task:'tasks',update_task:'tasks',delete_memory:'memory',update_memory:'memory',
     note:'memory',task:'tasks',reminder:'taskAgent',finance_local:'finance',expense:'finance',
     event:'agenda',local_message:'whatsapp'
   }[a.type];
@@ -2334,6 +2335,43 @@ async function applyAIAction(a){
   if(a.type==='opportunity'){
     const title=(a.title||a.description||'').trim();if(!title)return 'Qual oportunidade devo salvar?';
     data.opportunities.push({id:id(),title,link:a.link||'',notes:a.notes||'',date:new Date().toISOString(),source:'assistant'});save();render();showPage('opportunities');return `Oportunidade “${title}” salva na área Oportunidades.`;
+  }
+  if(a.type==='complete_task'||a.type==='update_task'){
+    const target=String(a.target||'').trim();
+    const normalize=value=>String(value||'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim();
+    const key=normalize(target);
+    const matches=(data.tasks||[]).filter(x=>key&&normalize(x.title).includes(key));
+    if(matches.length!==1)return matches.length?'Encontrei mais de uma tarefa parecida. Informe o título completo.':'Não encontrei essa tarefa. Informe o título como aparece na lista.';
+    const task=matches[0];
+    if(a.type==='complete_task'){
+      if(task.done)return `A tarefa “${task.title}” já estava concluída.`;
+      task.done=true;save();render();return `Tarefa “${task.title}” concluída.`;
+    }
+    let changed=false;
+    if(typeof a.title==='string'&&a.title.trim()){task.title=a.title.trim();changed=true;}
+    if(typeof a.date==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(a.date)){task.dueDate=a.date;changed=true;}
+    if(typeof a.time==='string'&&/^\\d{2}:\\d{2}$/.test(a.time)){task.dueTime=a.time;changed=true;}
+    if(['alta','media','baixa'].includes(String(a.priority||'').toLowerCase())){task.priority=String(a.priority).toLowerCase();changed=true;}
+    if(!changed)return 'Não identifiquei qual informação da tarefa deve ser alterada. Diga o novo título, prazo, horário ou prioridade.';
+    save();render();return `Tarefa atualizada: “${task.title}”.`;
+  }
+  if(a.type==='delete_memory'||a.type==='update_memory'){
+    normalizeMemories();
+    const target=String(a.target||'').trim();
+    const normalize=value=>String(value||'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim();
+    const key=normalize(target);
+    const matches=(data.memories||[]).filter(x=>key&&normalize(x.text).includes(key));
+    if(matches.length!==1)return matches.length?'Encontrei mais de uma memória parecida. Informe o texto completo.':'Não encontrei essa memória. Informe parte do texto salvo.';
+    const memory=matches[0];
+    if(a.type==='delete_memory'){
+      if(!confirm(`Excluir esta memória? “${memory.text}”`))return 'Tudo bem, não excluí a memória.';
+      data.memories=data.memories.filter(x=>x.id!==memory.id);save();renderMemories();return 'Memória excluída.';
+    }
+    const next=String(a.description||a.title||'').trim();
+    if(!next)return 'Qual deve ser o novo texto da memória?';
+    memory.text=next;
+    if(typeof a.category==='string'&&a.category.trim())memory.category=a.category.trim();
+    memory.updatedAt=new Date().toISOString();save();renderMemories();return 'Memória atualizada.';
   }
   if(a.type==='delete_task'){
     const q=(a.target||a.title||'').toLocaleLowerCase('pt-BR').trim();const matches=(data.tasks||[]).filter(x=>q&&(String(x.title||'').toLocaleLowerCase('pt-BR').includes(q)||q.includes(String(x.title||'').toLocaleLowerCase('pt-BR'))));
