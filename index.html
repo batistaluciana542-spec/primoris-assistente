@@ -3056,38 +3056,35 @@ function initPrimorisMainEyeParticles(){
   ctx.clearRect(0,0,w,h);
   const cx=w/2,cy=h/2,unit=Math.min(w,h);
   const beat=active?(1+level*.16):1;
-  for(let ring=0;ring<10;ring++){
-   ctx.beginPath();const base=unit*(.17+ring*.027)*beat,phase=t*(ring%2?1.35:-1.05)+ring*.79+voiceEnergy*.16;
-   for(let i=0;i<=240;i++){
-    const a=i/240*Math.PI*2;
-    const wave=Math.sin(a*3+phase)*(.025+level*.085)+Math.sin(a*5-phase*1.2)*(.018+level*.055)+Math.cos(a*2+phase*.7)*(.025+level*.04);
-    const rad=base*(1+wave),x=cx+Math.cos(a+phase*.1)*rad,y=cy+Math.sin(a+phase*.1)*rad*.78;
+  ctx.save();
+  ctx.globalCompositeOperation='screen';
+  // Filamentos orbitais irregulares, com centro vazado como na referência.
+  for(let ring=0;ring<8;ring++){
+   const orbit=ring/8,base=unit*(.285+orbit*.052),rotation=t*(ring%2?.10:-.075)+ring*1.13+voiceEnergy*.10;
+   const phase=t*(.62+ring*.035)+ring*1.71;
+   ctx.beginPath();
+   for(let i=0;i<=360;i++){
+    const a=i/360*Math.PI*2;
+    const wave=Math.sin(a*2+phase)*(.035+level*.045)+Math.sin(a*3-phase*1.3)*(.022+level*.035)+Math.cos(a*5+phase*.7)*.012;
+    const radius=base*(1+wave),ex=Math.cos(a)*radius,ey=Math.sin(a)*radius*.82;
+    const x=cx+ex*Math.cos(rotation)-ey*Math.sin(rotation);
+    const y=cy+ex*Math.sin(rotation)+ey*Math.cos(rotation);
     if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
    }
-   ctx.closePath();ctx.strokeStyle='rgba(75,190,255,'+(.18+level*.78-ring*.009)+')';
-   ctx.lineWidth=(ring%3===0?1.8:1.05)+level*1.5;ctx.shadowBlur=10+level*22;ctx.shadowColor='#35cfff';ctx.stroke();
+   ctx.closePath();
+   ctx.strokeStyle='rgba(55,185,255,'+(.28+level*.24+(ring%3)*.035)+')';
+   ctx.lineWidth=ring%3===0?1.45:1.05;
+   ctx.shadowBlur=9+level*8;ctx.shadowColor='#26baff';ctx.stroke();
+   ctx.shadowBlur=0;ctx.strokeStyle='rgba(150,235,255,'+(.22+level*.18)+')';
+   ctx.lineWidth=.55;ctx.stroke();
   }
-  const coreR=unit*(.105+level*.075)*beat;
-  const gradient=ctx.createRadialGradient(cx-coreR*.22,cy-coreR*.28,coreR*.04,cx,cy,coreR*1.35);
-  gradient.addColorStop(0,'rgba(245,255,255,.98)');
-  gradient.addColorStop(.18,'rgba(75,235,255,.96)');
-  gradient.addColorStop(.52,'rgba(47,125,255,.88)');
-  gradient.addColorStop(.82,'rgba(129,55,255,.58)');
-  gradient.addColorStop(1,'rgba(40,90,255,0)');
-  ctx.beginPath();
-  for(let i=0;i<=120;i++){
-   const a=i/120*Math.PI*2;
-   const wobble=1+Math.sin(a*3+t*3)*(.035+level*.10)+Math.sin(a*5-t*2.4)*(.02+level*.06);
-   const x=cx+Math.cos(a)*coreR*wobble,y=cy+Math.sin(a)*coreR*wobble;
-   if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-  }
-  ctx.closePath();ctx.fillStyle=gradient;ctx.shadowBlur=18+level*42;ctx.shadowColor='#52eaff';ctx.fill();
-  ctx.shadowBlur=0;
-  for(let i=0;i<64;i++){
-   const a=i/64*Math.PI*2+t*(i%2?.22:-.16),rad=unit*(.22+Math.sin(t*1.2+i*1.7)*.018)+level*unit*.065;
-   ctx.beginPath();ctx.arc(cx+Math.cos(a)*rad,cy+Math.sin(a)*rad*.78,i%6===0?2:1,0,Math.PI*2);
-   ctx.fillStyle='rgba(160,235,255,'+(.2+level*.8)+')';ctx.fill();
-  }
+  // Halo discreto, mantendo o centro livre para o texto de status.
+  const halo=ctx.createRadialGradient(cx,cy,unit*.035,cx,cy,unit*.24);
+  halo.addColorStop(0,'rgba(30,145,255,0)');
+  halo.addColorStop(.72,'rgba(35,150,255,.025)');
+  halo.addColorStop(1,'rgba(35,150,255,0)');
+  ctx.fillStyle=halo;ctx.beginPath();ctx.arc(cx,cy,unit*.24,0,Math.PI*2);ctx.fill();
+  ctx.restore();
  };
  draw();
 }
