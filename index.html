@@ -746,7 +746,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 <style id="primoris-ai-eye-v1">
 /* Identidade visual: Olho digital do ORION */
 .primoris-ai-eye{position:relative;width:clamp(170px,28vw,290px);aspect-ratio:1/1;margin:0 auto 22px;display:grid;place-items:center;filter:drop-shadow(0 0 28px rgba(84,232,255,.16));}
-.primoris-ai-eye .eye-core{position:relative;width:46%;height:46%;border-radius:50%;background:radial-gradient(circle,#f8ffff 0 4%,#54e8ff 9%,#3d63ff 28%,#8e3cff 52%,#12052d 76%,#04040d 100%);box-shadow:0 0 18px rgba(84,232,255,.95),0 0 48px rgba(154,108,255,.65),inset 0 0 22px rgba(255,79,216,.45);z-index:3;animation:primorisEyePulse 2.6s ease-in-out infinite}
+.primoris-ai-eye .eye-core{display:none}.primoris-ai-eye #primorisMainEyeParticles{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:3;overflow:visible;filter:drop-shadow(0 0 12px rgba(39,170,255,.5))}
 .primoris-ai-eye .eye-ring{position:absolute;border-radius:50%;border:1px solid rgba(84,232,255,.55);box-shadow:0 0 18px rgba(84,232,255,.18),inset 0 0 18px rgba(154,108,255,.08)}
 .primoris-ai-eye .r1{inset:17%;border-color:rgba(255,79,216,.42);animation:primorisEyeSpin 7s linear infinite}
 .primoris-ai-eye .r2{inset:6%;border-style:dashed;border-color:rgba(84,232,255,.48);animation:primorisEyeSpinReverse 11s linear infinite}
@@ -1114,7 +1114,7 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
       <div class="primoris-ai-eye" aria-label="ORION AI">
   <div class="eye-ray"></div><div class="eye-ray ray2"></div><div class="eye-ray ray3"></div><div class="eye-ray ray4"></div><div class="eye-ray ray5"></div><div class="eye-ray ray6"></div>
   <div class="eye-ring r3"></div><div class="eye-ring r2"></div><div class="eye-ring r1"></div>
-  <div class="eye-core"></div><div class="eye-label">ORION AI</div>
+  <canvas id="primorisMainEyeParticles" aria-label="Núcleo orgânico animado do ORION"></canvas><div class="eye-label">ORION AI</div>
 </div>
       <div id="chat" class="chat"></div>
       <div id="voiceStatus" class="voice-status">🎙️ Microfone pronto</div>
@@ -3034,7 +3034,43 @@ function initPrimorisSpeakingParticles(){
  draw();
 }
 initPrimorisSpeakingParticles();
+function initPrimorisMainEyeParticles(){
+ const canvas=document.getElementById('primorisMainEyeParticles');if(!canvas)return;
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ let w=0,h=0,t=0,level=0;
+ const resize=()=>{const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);w=rect.width;h=rect.height;canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));ctx.setTransform(dpr,0,0,dpr,0,0)};
+ if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);
+ resize();
+ const draw=()=>{
+  requestAnimationFrame(draw);t+=.012;
+  const active=!!window.__primorisSpeakingActive;
+  const target=active?Math.max(.2,Math.min(.95,.3+(primorisOrbAudioLevel||0)*.9+(primorisOrbPulse||0)*.22)):.07;
+  level+=(target-level)*.09;
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2,cy=h/2,unit=Math.min(w,h);
+  for(let ring=0;ring<9;ring++){
+   ctx.beginPath();const base=unit*(.19+ring*.025),phase=t*(ring%2?.8:-.65)+ring*.79;
+   for(let i=0;i<=240;i++){
+    const a=i/240*Math.PI*2;
+    const wave=Math.sin(a*3+phase)*(.035+level*.055)+Math.sin(a*5-phase*1.2)*(.02+level*.035)+Math.cos(a*2+phase*.7)*.02;
+    const rad=base*(1+wave),x=cx+Math.cos(a+phase*.1)*rad,y=cy+Math.sin(a+phase*.1)*rad*.78;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   ctx.closePath();ctx.strokeStyle='rgba(75,190,255,'+(.2+level*.65-ring*.012)+')';
+   ctx.lineWidth=ring%3===0?1.6:1;ctx.shadowBlur=10+level*22;ctx.shadowColor='#35cfff';ctx.stroke();
+  }
+  ctx.shadowBlur=0;
+  for(let i=0;i<54;i++){
+   const a=i/54*Math.PI*2+t*(i%2?.12:-.08),rad=unit*(.22+Math.sin(t+i*1.7)*.014)+level*unit*.035;
+   ctx.beginPath();ctx.arc(cx+Math.cos(a)*rad,cy+Math.sin(a)*rad*.78,i%6===0?1.7:1,0,Math.PI*2);
+   ctx.fillStyle='rgba(160,235,255,'+(.25+level*.7)+')';ctx.fill();
+  }
+ };
+ draw();
+}
+initPrimorisMainEyeParticles();
 function setSpeakingOrb(active,pulse){
+ window.__primorisSpeakingActive=!!active;
  const overlay=document.getElementById('primorisSpeakingOverlay'),orb=document.getElementById('primorisSpeakingOrb');
  if(!overlay||!orb)return;
  const shouldShow=!!active && !!primorisVoiceModeActive;
