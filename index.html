@@ -1659,6 +1659,11 @@ async function primorisStoreRecord(key,value){
  try{await new Promise((resolve,reject)=>{const tx=db.transaction(PRIMORIS_IDB_STORE,'readwrite');tx.objectStore(PRIMORIS_IDB_STORE).put(value,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Gravação cancelada'))})}
  finally{db.close()}
 }
+async function primorisReadRecord(key){
+ const db=await primorisOpenStorage();
+ try{return await new Promise((resolve,reject)=>{const tx=db.transaction(PRIMORIS_IDB_STORE,'readonly');const request=tx.objectStore(PRIMORIS_IDB_STORE).get(key);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error)})}
+ finally{db.close()}
+}
 async function primorisPersistAfterQuota(){
  if(primorisQuotaWriteBusy)return false;primorisQuotaWriteBusy=true;
  try{
@@ -1750,6 +1755,7 @@ async function syncPrimorisOwnerData(){
  if(!ownerAuthenticated||ownerSyncBusy)return false;
  ownerSyncBusy=true;
  try{
+  try{const fallback=await primorisReadRecord('owner_payload');if(fallback?.primoris&&fallback?.savedAt){data=fallback.primoris;if(fallback.finances)primorisFinanceMemory=fallback.finances;render()}}catch(storageReadError){console.warn('PRIMORIS IndexedDB indisponível:',storageReadError)}
   const read=await fetch('/api/owner/data',{cache:'no-store',credentials:'same-origin'});
   const current=await read.json().catch(()=>({}));
   if(!read.ok)throw new Error(current.details||'Armazenamento seguro indisponível.');
