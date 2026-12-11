@@ -3174,7 +3174,7 @@ function initPrimorisMainEyeParticles(){
   ctx.globalCompositeOperation='screen';
   // Filamentos orbitais irregulares, com centro vazado como na referência.
   for(let ring=0;ring<8;ring++){
-   const orbit=ring/8,base=unit*(.285+orbit*.052)*beat;
+   const orbit=ring/8,base=unit*(.345+orbit*.068)*beat;
    const rotation=t*(ring%2?.22:-.18)+ring*1.13+voiceEnergy*.18;
    const phase=t*(.78+ring*.035)+ring*1.71+voiceEnergy*.42;
    ctx.beginPath();
@@ -3188,8 +3188,8 @@ function initPrimorisMainEyeParticles(){
    }
    ctx.closePath();
    ctx.strokeStyle='rgba(55,185,255,'+(.28+level*.24+(ring%3)*.035)+')';
-   ctx.lineWidth=ring%3===0?1.45:1.05;
-   ctx.shadowBlur=9+level*8;ctx.shadowColor='#26baff';ctx.stroke();
+   ctx.lineWidth=ring%3===0?1.85:1.3;
+   ctx.shadowBlur=12+level*10;ctx.shadowColor='#26baff';ctx.stroke();
    ctx.shadowBlur=0;ctx.strokeStyle='rgba(150,235,255,'+(.22+level*.18)+')';
    ctx.lineWidth=.55;ctx.stroke();
   }
