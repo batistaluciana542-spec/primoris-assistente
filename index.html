@@ -760,6 +760,15 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 @media(max-width:900px){.main{padding:18px 16px 92px}}
 @media(max-width:600px){.main{padding:15px 12px 88px}}
 </style>
+<style id="primoris-chat-center-panel-css">
+#page-assistant .primoris-chat-center-panel{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:76%;min-height:76px;padding:11px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;border:1px solid rgba(91,205,255,.76);border-radius:11px;background:linear-gradient(145deg,rgba(3,35,83,.91),rgba(4,15,48,.95));box-shadow:0 0 18px rgba(28,163,255,.38),inset 0 0 18px rgba(20,115,255,.2);backdrop-filter:blur(8px);pointer-events:none}
+#page-assistant .primoris-chat-center-panel small{font:700 8px Orbitron,sans-serif;letter-spacing:.2em;color:#7ceaff}
+#page-assistant .primoris-chat-center-panel strong{font:800 clamp(12px,3.4vw,17px) Rajdhani,sans-serif;line-height:1.1;color:#fff;text-shadow:0 0 12px rgba(76,195,255,.8)}
+#page-assistant .primoris-chat-center-panel span{font:700 8px Rajdhani,sans-serif;letter-spacing:.12em;color:#b7dff7}
+#page-assistant .primoris-ai-eye.speaking .primoris-chat-center-panel{box-shadow:0 0 24px rgba(28,163,255,.55),inset 0 0 22px rgba(20,115,255,.24)}
+body.primoris-voice-mode-open #page-assistant .primoris-chat-center-panel{opacity:0}
+@media(max-width:600px){#page-assistant .primoris-chat-center-panel{width:79%;min-height:68px;padding:9px 8px;gap:4px}#page-assistant .primoris-chat-center-panel small,#page-assistant .primoris-chat-center-panel span{font-size:7px}}
+</style>
 <style id="primoris-ai-eye-v1">
 /* Identidade visual: Olho digital do ORION */
 .primoris-ai-eye{position:relative;width:clamp(210px,34vw,340px);aspect-ratio:1/1;margin:0 auto 22px;display:grid;place-items:center;filter:drop-shadow(0 0 28px rgba(84,232,255,.16));}
@@ -1133,7 +1142,7 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
       <div class="primoris-ai-eye" aria-label="ORION AI">
   <div class="eye-ray"></div><div class="eye-ray ray2"></div><div class="eye-ray ray3"></div><div class="eye-ray ray4"></div><div class="eye-ray ray5"></div><div class="eye-ray ray6"></div>
   <div class="eye-ring r3"></div><div class="eye-ring r2"></div><div class="eye-ring r1"></div>
-  <canvas id="primorisMainEyeParticles" aria-label="Núcleo orgânico animado do ORION"></canvas><div class="eye-label">ORION AI</div>
+  <canvas id="primorisMainEyeParticles" aria-label="Núcleo orgânico animado do ORION"></canvas><div class="primoris-chat-center-panel" id="primorisChatCenterPanel"><small>ORION AI · CHAT</small><strong id="primorisSpeakingStatusTitle">PRONTO PARA AJUDAR</strong><span id="primorisSpeakingStatusDetail">AGUARDANDO SUA MENSAGEM</span></div><div class="eye-label">ORION AI</div>
 </div>
       <div id="chat" class="chat"></div>
       <div id="primorisChatCards" class="primoris-chat-cards" aria-live="polite"></div>
@@ -2097,6 +2106,7 @@ async function applyAIAction(a){
 
 $('chatForm').onsubmit=async e=>{
   e.preventDefault();const q=$('chatInput').value.trim();if(!q)return;
+  if(!primorisVoiceModeActive)setPrimorisOrbStatus('PROCESSANDO','ANALISANDO SUA SOLICITAÇÃO');
   addChat(q,'user');$('chatInput').value='';
   addChat('Processando...','ai');const placeholder=$('chat').lastElementChild;
   try{
@@ -2214,7 +2224,7 @@ function renderPrimorisChatCards(question,answer){
  const chat=document.getElementById('chat');if(!chat||chat.dataset.cardsObserver)return;
  chat.dataset.cardsObserver='1';
  let lastQuestion='';
- const capture=()=>{const bubbles=[...chat.querySelectorAll('.bubble')];const user=[...bubbles].reverse().find(x=>x.classList.contains('user'));const ai=[...bubbles].reverse().find(x=>x.classList.contains('ai'));if(user)lastQuestion=user.innerText||user.textContent||'';if(ai){const answer=ai.innerText||ai.textContent||'';if(answer&&answer!=='Processando...')renderPrimorisChatCards(lastQuestion,answer)}};
+ const capture=()=>{const bubbles=[...chat.querySelectorAll('.bubble')];const user=[...bubbles].reverse().find(x=>x.classList.contains('user'));const ai=[...bubbles].reverse().find(x=>x.classList.contains('ai'));if(user)lastQuestion=user.innerText||user.textContent||'';if(ai){const answer=ai.innerText||ai.textContent||'';if(answer&&answer!=='Processando...'){renderPrimorisChatCards(lastQuestion,answer);if(!primorisVoiceModeActive)setPrimorisOrbStatus('RESPOSTA PRONTA','SOLICITAÇÃO CONCLUÍDA')}}};
  new MutationObserver(capture).observe(chat,{childList:true,subtree:true,characterData:true});
 })();
 function addChat(t,c){const avatar=c==='ai'?'<img class="primoris-avatar" src="/primoris-avatar.svg" alt="ORION">':'';$('chat').insertAdjacentHTML('beforeend',`<div class="bubble ${c} ${c==='ai'?'ai-bubble':''}">${avatar}<span class="bubble-text">${escapeHtml(t)}</span></div>`);$('chat').scrollTop=$('chat').scrollHeight}
