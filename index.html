@@ -874,6 +874,19 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
  .global-chat-live{display:none}
  .global-chat-name-button{max-width:150px}
 }</style>
+
+<style id="primoris-owner-access-style">
+#primorisOwnerGate{position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 50% 25%,rgba(47,73,140,.34),rgba(3,5,15,.98) 70%);backdrop-filter:blur(18px)}
+#primorisOwnerGate .owner-panel{width:min(100%,430px);padding:26px;border:1px solid rgba(84,232,255,.28);border-radius:22px;background:linear-gradient(145deg,rgba(17,21,42,.98),rgba(7,9,20,.98));box-shadow:0 24px 80px rgba(0,0,0,.55),0 0 35px rgba(84,232,255,.08)}
+#primorisOwnerGate h2{font:700 20px Orbitron;letter-spacing:1px;color:#f3f5ff;margin:0 0 9px}
+#primorisOwnerGate p{color:#aab4d0;line-height:1.45;margin:0 0 17px}
+#primorisOwnerGate .owner-mark{font:800 11px Orbitron;letter-spacing:3px;color:#54e8ff;margin-bottom:15px}
+#primorisOwnerGate form{display:grid;gap:10px}
+#primorisOwnerGate button{width:100%;min-height:46px}
+#primorisOwnerGate .owner-status{font-size:13px;color:#ffb5c1;min-height:20px;margin-top:12px}
+#primorisOwnerGate .owner-help{font-size:12px;color:#8994b3;margin-top:12px}
+</style>
+
 </head>
 <body>
 <style id="primoris-launch-v2">
@@ -1592,6 +1605,21 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
 </div>
 
 
+
+<div id="primorisOwnerGate" role="dialog" aria-modal="true" aria-labelledby="primorisOwnerTitle">
+  <div class="owner-panel">
+    <div class="owner-mark">PRIMORIS · ÁREA PRIVADA</div>
+    <h2 id="primorisOwnerTitle">Proteção dos seus dados</h2>
+    <p id="primorisOwnerDescription">Entre com a senha exclusiva para liberar seus dados e a sincronização segura.</p>
+    <form id="primorisOwnerForm" onsubmit="loginPrimorisOwner(event)">
+      <input id="primorisOwnerPassword" type="password" autocomplete="current-password" minlength="16" maxlength="256" placeholder="Senha exclusiva" required>
+      <button id="primorisOwnerSubmit" class="btn primary" type="submit">Entrar com segurança</button>
+    </form>
+    <div id="primorisOwnerStatus" class="owner-status" role="status"></div>
+    <div id="primorisOwnerHelp" class="owner-help">A senha não é armazenada no navegador nem enviada para serviços de IA. A sessão usa um cookie HttpOnly.</div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div><div id="primorisWindowLayer" aria-hidden="true"></div>
 
 <div id="offlineIndicator" class="offline-indicator">⚠️ Sem conexão · modo offline</div>
@@ -1611,8 +1639,118 @@ let data=(()=>{
   catch(err){console.error('Dados locais do ORION inválidos; mantendo o conteúdo salvo sem sobrescrever:',err);return {tasks:[],events:[],studies:[],opportunities:[],memory:'',memories:[],reminders:[],notifications:[]};}
 })();
 const $=id=>document.getElementById(id);
-data.profile={name:'Anthony',...(data.profile||{})};const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
+data.profile={name:'Anthony',...(data.profile||{})};const save=()=>{localStorage.setItem(KEY,JSON.stringify(data));queuePrimorisOwnerSync()};
 const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+
+let ownerAuthenticated=false;
+let ownerCloudReady=false;
+let ownerSyncTimer=null;
+let ownerSyncBusy=false;
+function ownerStatus(message,isError=true){const el=$('primorisOwnerStatus');if(el){el.textContent=message||'';el.style.color=isError?'#ffb5c1':'#78f0c0'}}
+function ownerGate(show){const el=$('primorisOwnerGate');if(el)el.style.display=show?'flex':'none'}
+function ownerLocalPayload(){return {version:1,updatedAt:new Date().toISOString(),primoris:data,finances:loadFinanceData()}}
+function mergeOwnerRecords(remoteList,localList){
+ const map=new Map();
+ for(const item of [...(Array.isArray(remoteList)?remoteList:[]),...(Array.isArray(localList)?localList:[])]){
+  const key=item&&item.id!=null?'id:'+String(item.id):'json:'+JSON.stringify(item);
+  map.set(key,item);
+ }
+ return Array.from(map.values());
+}
+function mergeOwnerPayload(remote){
+ const cloud=remote?.primoris&&typeof remote.primoris==='object'?remote.primoris:{};
+ const local=data&&typeof data==='object'?data:{};
+ const merged={...cloud,...local};
+ for(const key of ['tasks','events','studies','opportunities','memories','reminders','notifications'])merged[key]=mergeOwnerRecords(cloud[key],local[key]);
+ merged.profile={...(cloud.profile||{}),...(local.profile||{})};
+ const memories=[String(cloud.memory||''),String(local.memory||'')].filter(Boolean);
+ merged.memory=Array.from(new Set(memories)).join('\n\n');
+ data=merged;
+ const cf=remote?.finances&&typeof remote.finances==='object'?remote.finances:{};
+ const lf=loadFinanceData();
+ const finances={...cf,...lf,transactions:mergeOwnerRecords(cf.transactions,lf.transactions),legacy:{...(cf.legacy||{}),...(lf.legacy||{})}};
+ return {version:1,updatedAt:new Date().toISOString(),primoris:data,finances};
+}
+async function syncPrimorisOwnerData(){
+ if(!ownerAuthenticated||ownerSyncBusy)return false;
+ ownerSyncBusy=true;
+ try{
+  const read=await fetch('/api/owner/data',{cache:'no-store',credentials:'same-origin'});
+  const current=await read.json().catch(()=>({}));
+  if(!read.ok)throw new Error(current.details||'Armazenamento seguro indisponível.');
+  let payload;
+  if(current.exists){
+   payload=mergeOwnerPayload(current.payload);
+   localStorage.setItem(KEY,JSON.stringify(data));
+   saveFinanceData(payload.finances);
+   render();
+   if(typeof renderMemories==='function')renderMemories();
+   if(typeof renderFinancas==='function')renderFinancas();
+  }else{
+   payload=ownerLocalPayload();
+  }
+  const write=await fetch('/api/owner/data',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({payload})});
+  const result=await write.json().catch(()=>({}));
+  if(!write.ok)throw new Error(result.details||'Não foi possível sincronizar os dados.');
+  ownerCloudReady=true;
+  ownerStatus('Dados sincronizados com armazenamento privado.',false);
+  return true;
+ }catch(e){
+  ownerCloudReady=false;
+  ownerStatus(e.message||'Falha na sincronização.');
+  if(typeof toast==='function')toast('Dados continuam no aparelho. Nuvem: '+(e.message||'indisponível'));
+  return false;
+ }finally{ownerSyncBusy=false}
+}
+function queuePrimorisOwnerSync(){
+ if(!ownerAuthenticated||!ownerCloudReady)return;
+ clearTimeout(ownerSyncTimer);
+ ownerSyncTimer=setTimeout(()=>syncPrimorisOwnerData(),1400);
+}
+async function loginPrimorisOwner(event){
+ if(event)event.preventDefault();
+ const input=$('primorisOwnerPassword');
+ const button=$('primorisOwnerSubmit');
+ const password=String(input?.value||'');
+ if(password.length<16){ownerStatus('A senha precisa ter pelo menos 16 caracteres.');return}
+ if(button)button.disabled=true;
+ ownerStatus('Verificando acesso...',false);
+ try{
+  const response=await fetch('/api/owner/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.details||'Não foi possível autenticar.');
+  ownerAuthenticated=true;
+  if(input)input.value='';
+  ownerGate(false);
+  const synced=await syncPrimorisOwnerData();
+  if(!synced)toast('Acesso liberado. Os dados locais foram preservados.');
+ }catch(e){ownerStatus(e.message||'Falha ao entrar.')}
+ finally{if(button)button.disabled=false}
+}
+async function initPrimorisOwnerAccess(){
+ ownerGate(true);
+ try{
+  const response=await fetch('/api/owner/status',{cache:'no-store',credentials:'same-origin'});
+  const status=await response.json();
+  if(!status.configured){
+   $('primorisOwnerDescription').textContent='A senha ainda precisa ser configurada no Render. Abra o painel do serviço, entre em Environment e adicione PRIMORIS_OWNER_PASSWORD com pelo menos 16 caracteres. Não envie essa senha pelo chat.';
+   $('primorisOwnerForm').style.display='none';
+   ownerStatus('Configuração pendente no Render.');
+   return;
+  }
+  if(status.authenticated){
+   ownerAuthenticated=true;
+   ownerGate(false);
+   await syncPrimorisOwnerData();
+   return;
+  }
+  ownerStatus('Acesso bloqueado até a autenticação.',false);
+ }catch(e){
+  $('primorisOwnerDescription').textContent='Não foi possível verificar a autenticação com o servidor. Seus dados locais permanecem no aparelho.';
+  ownerStatus('Servidor indisponível. Atualize a página quando houver conexão.');
+ }
+}
+
 
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.__toast);window.__toast=setTimeout(()=>t.classList.remove('show'),2800)}
 function setAppearance(mode){
@@ -2721,6 +2859,7 @@ function clock(){
   $('date').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
 }
 setInterval(clock,1000);clock();render();clearChat();checkStatus();
+initPrimorisOwnerAccess();
 loadAIProvider();loadNews();if(localStorage.getItem('primoris_climate_city'))loadClimate();setAppearance(localStorage.getItem('primoris_appearance')||'default');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
 showPage('home');
@@ -2763,6 +2902,7 @@ function saveFinanceData(f){
     }
   };
   localStorage.setItem(FIN_KEY,JSON.stringify(normalized));
+  queuePrimorisOwnerSync();
   const check=JSON.parse(localStorage.getItem(FIN_KEY)||'null');
   if(!check||!Array.isArray(check.transactions))throw new Error('Não foi possível salvar as finanças neste dispositivo.');
   return normalized;
