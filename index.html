@@ -3048,24 +3048,24 @@ function initPrimorisMainEyeParticles(){
   const active=!!window.__primorisSpeakingActive;
   const audioLevel=Math.max(0,Math.min(1,primorisOrbAudioLevel||0));
   const speechPulse=Math.max(0,Math.min(1,primorisOrbPulse||0));
-  const voiceEnergy=Math.max(audioLevel*.62,speechPulse*.42);
-  t+=.008+voiceEnergy*.035;
-  const target=active?Math.min(.62,voiceEnergy*.68):.025;
-  level+=(target-level)*(active?.22:.10);
-  primorisOrbPulse*=.88;
+  const voiceEnergy=Math.max(audioLevel*.68,speechPulse*.58);
+  t+=.018+voiceEnergy*.045;
+  const target=active?Math.min(.48,voiceEnergy*.58):.018;
+  level+=(target-level)*(active?.14:.07);
+  primorisOrbPulse*=.94;
   ctx.clearRect(0,0,w,h);
   const cx=w/2,cy=h/2,unit=Math.min(w,h);
-  const beat=active?(1+level*.16):1;
+  const beat=active?(1+level*.095+Math.sin(t*1.7)*.009):1;
   ctx.save();
   ctx.globalCompositeOperation='screen';
   // Filamentos orbitais irregulares, com centro vazado como na referência.
   for(let ring=0;ring<8;ring++){
-   const orbit=ring/8,base=unit*(.285+orbit*.052),rotation=t*(ring%2?.10:-.075)+ring*1.13+voiceEnergy*.10;
-   const phase=t*(.62+ring*.035)+ring*1.71;
+   const orbit=ring/8,base=unit*(.285+orbit*.052),rotation=t*(ring%2?.34:-.27)+ring*1.13+voiceEnergy*.12;
+   const phase=t*(1.05+ring*.055)+ring*1.71;
    ctx.beginPath();
    for(let i=0;i<=360;i++){
     const a=i/360*Math.PI*2;
-    const wave=Math.sin(a*2+phase)*(.035+level*.045)+Math.sin(a*3-phase*1.3)*(.022+level*.035)+Math.cos(a*5+phase*.7)*.012;
+    const wave=Math.sin(a*2+phase)*(.035+level*.055)+Math.sin(a*3-phase*1.3)*(.022+level*.045)+Math.cos(a*5+phase*.7)*.016;
     const radius=base*(1+wave),ex=Math.cos(a)*radius,ey=Math.sin(a)*radius*.82;
     const x=cx+ex*Math.cos(rotation)-ey*Math.sin(rotation);
     const y=cy+ex*Math.sin(rotation)+ey*Math.cos(rotation);
