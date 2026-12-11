@@ -1479,7 +1479,7 @@ app.post("/api/owner/backups/:id/restore",requireOwner,async(req,res)=>{
       .select("revision,updated_at").maybeSingle();
     if(restoreError) throw restoreError;
     if(!restored) return res.status(409).json({error:"sync_conflict",details:"A nuvem mudou durante a recuperação. Nenhum dado foi substituído."});
-    res.json({ok:true,revision:Number(restored.revision),updatedAt:restored.updated_at});
+    res.json({ok:true,revision:Number(restored.revision),updatedAt:restored.updated_at,payload:backup.payload});
   }catch(e){
     console.error("PRIMORIS backup restore:",e.message);
     res.status(503).json({error:"private_backup_restore_failed",details:"Não foi possível recuperar esse backup. Os dados atuais foram preservados."});
