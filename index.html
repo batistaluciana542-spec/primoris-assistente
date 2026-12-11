@@ -1355,7 +1355,7 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
       <select id="studyKind"><option value="matéria">Matéria / sessão</option><option value="tarefa escolar">Tarefa escolar</option><option value="prova">Prova</option><option value="nota">Nota</option><option value="data importante">Data importante</option></select>
       <input id="studyTime" type="number" min="1" placeholder="Minutos estudados (opcional)">
       <input id="studyDate" type="date"><input id="studyGrade" type="number" min="0" max="10" step="0.1" placeholder="Nota (0 a 10, opcional)">
-      <textarea id="studyNotes" placeholder="Observações / conteúdo / detalhes"></textarea><button class="btn primary">Registrar estudo</button></form></div><div class="card"><h3>Histórico</h3><div id="studyList" class="list"></div></div></div>
+      <textarea id="studyNotes" placeholder="Observações / conteúdo / detalhes"></textarea><button class="btn primary">Registrar estudo</button></form></div><div class="card"><h3>Histórico</h3><div id="studyList" class="list"></div><button id="studyLoadMore" class="btn" type="button" style="margin-top:12px;display:none" onclick="loadMoreStudies()">Carregar mais estudos</button><div id="studyListStatus" class="event-meta" style="margin-top:8px"></div></div></div>
   </section>
 
   <section id="page-opportunities" class="page">
