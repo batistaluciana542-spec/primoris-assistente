@@ -2150,11 +2150,13 @@ $('taskForm').onsubmit=e=>{e.preventDefault();const title=$('taskTitle').value.t
 function renderAgenda(){const ev=(data.events||[]).slice().sort((a,b)=>new Date(a.date||0)-new Date(b.date||0)),d=new Date(),today=new Date(d.getFullYear(),d.getMonth(),d.getDate()),tomorrow=new Date(today);tomorrow.setDate(tomorrow.getDate()+1);const end=new Date(tomorrow);end.setDate(end.getDate()+1);const put=(id,a)=>{const el=$(id);if(el)el.innerHTML=a.length?a.map(eventMarkup).join(''):'<div class="muted">Nenhum evento.</div>'};put('agendaToday',ev.filter(x=>new Date(x.date)>=today&&new Date(x.date)<tomorrow));put('agendaTomorrow',ev.filter(x=>new Date(x.date)>=tomorrow&&new Date(x.date)<end));put('agendaList',ev)}
 function eventMarkup(e){const d=new Date(e.date),when=!isNaN(d)?d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'Data não informada';return `<div class="item"><div><b>${escapeHtml(e.title||'Evento')}</b><div class="event-meta">${escapeHtml(when)} · ${e.source==='local'?'Local':'Google Calendar'}</div></div><div class="item-actions"><button class="btn" onclick="editEvent('${escapeHtml(e.id||'')}')">Editar</button><button class="btn danger" onclick="deleteEvent('${escapeHtml(e.id||'')}')">Excluir</button></div></div>`}
 
-let studyDisplayLimit=50;
+let studyDisplayLimit=50,studyCountCacheArray=null,studyCountCacheLength=-1,studyCountCacheValue=0;
 function getStudyCount(){
   const arr=Array.isArray(data.studies)?data.studies:[];
+  if(arr===studyCountCacheArray&&arr.length===studyCountCacheLength)return studyCountCacheValue;
   let count=0;
   arr.forEach(item=>{if(item&&typeof item==='object'&&!Array.isArray(item))count++;});
+  studyCountCacheArray=arr;studyCountCacheLength=arr.length;studyCountCacheValue=count;
   return count;
 }
 function getRecentStudies(limit){
