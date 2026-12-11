@@ -1128,7 +1128,19 @@ app.post("/api/ai", async (req,res)=>{
       contextJson=JSON.stringify(safeContext);
     }
     const prompt=`Você é o PRIMORIS, assistente pessoal inteligente.\nResponda em português do Brasil com clareza, precisão e continuidade conversacional. Considere a mensagem atual, as mensagens recentes e as memórias relevantes como um único contexto. Não repita perguntas já respondidas no histórico. Diferencie fatos confirmados de inferências. Não invente dados, fontes, compromissos, valores ou ações executadas. Quando o pedido estiver ambíguo, pergunte somente o dado essencial que falta. Quando uma ação depender de uma ferramenta, informe que ainda não foi executada até receber confirmação real. Use o nome da pessoa apenas quando estiver explicitamente presente no perfil.\nMEMÓRIAS RELEVANTES: ${JSON.stringify(memories)}\nCONTEXTO E HISTÓRICO RECENTE: ${contextJson}\nMENSAGEM ATUAL: ${message.slice(0,8000)}`;
-    const requested=String(req.body?.provider||"openai").toLowerCase();
+    
+     const auditStarted=Date.now();
+     const auditEnabled=ownerSessionValid(req);
+     const originalJson=res.json.bind(res);
+     res.json=function(payload){
+       if(auditEnabled){
+         const failed=!!(payload&&payload.error);
+         persistAutonomyLog({eventType:"assistant_response",status:failed?"failed":"completed",provider:payload&&payload.providerId||payload&&payload.provider,model:payload&&payload.model,title:message.slice(0,150)||"Conversa com PRIMORIS",inputText:prompt,outputText:JSON.stringify(payload),durationMs:Date.now()-auditStarted}).catch(()=>{});
+       }
+       return originalJson(payload);
+     };
+
+     const requested=String(req.body?.provider||"openai").toLowerCase();
     const order=providerOrder(requested==="auto"?"auto":(["openai","openrouter","gemini","groq","cloudflare"].includes(requested)?requested:"openai"));
     let last=null;
     for(const provider of order){
@@ -1151,6 +1163,16 @@ app.post("/api/ai", async (req,res)=>{
 // para manter os dados locais e não expor o armazenamento do usuário ao servidor.
 app.post("/api/ai/action", async (req,res)=>{
   const message=String(req.body?.message||"").trim();
+  const actionAuditStarted=Date.now();
+  const actionAuditEnabled=ownerSessionValid(req);
+  const actionOriginalJson=res.json.bind(res);
+  res.json=function(payload){
+    if(actionAuditEnabled){
+      const failed=!!(payload&&payload.error);
+      persistAutonomyLog({eventType:"action_interpretation",status:failed?"failed":"completed",title:"Interpretação de comando: "+message.slice(0,120),inputText:message,outputText:JSON.stringify(payload),resultJson:payload&&typeof payload==="object"?payload:null,durationMs:Date.now()-actionAuditStarted}).catch(()=>{});
+    }
+    return actionOriginalJson(payload);
+  };
   if(!message)return res.status(400).json({error:"message_required"});
   const q=message.toLocaleLowerCase("pt-BR");
   const titleFrom=(patterns)=>{
