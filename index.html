@@ -1652,26 +1652,59 @@ const OWNER_SYNC_POLL_MS=30000;
 function ownerStatus(message,isError=true){const el=$('primorisOwnerStatus');if(el){el.textContent=message||'';el.style.color=isError?'#ffb5c1':'#78f0c0'}}
 function ownerGate(show){const el=$('primorisOwnerGate');if(el)el.style.display=show?'flex':'none'}
 function ownerLocalPayload(){return {version:1,updatedAt:new Date().toISOString(),primoris:data,finances:loadFinanceData()}}
-function mergeOwnerRecords(remoteList,localList){
- const map=new Map();
- for(const item of [...(Array.isArray(remoteList)?remoteList:[]),...(Array.isArray(localList)?localList:[])]){
-  const key=item&&item.id!=null?'id:'+String(item.id):'json:'+JSON.stringify(item);
-  map.set(key,item);
+const OWNER_BASELINE_KEY='primoris_owner_cloud_baseline_v1';
+function ownerStableStringify(value){
+ if(Array.isArray(value))return '['+value.map(ownerStableStringify).join(',')+']';
+ if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+ownerStableStringify(value[k])).join(',')+'}';
+ return JSON.stringify(value);
+}
+function mergeOwnerRecords(remoteList,localList,baselineList){
+ const remote=Array.isArray(remoteList)?remoteList:[];
+ const local=Array.isArray(localList)?localList:[];
+ const baseline=Array.isArray(baselineList)?baselineList:[];
+ const byId=list=>new Map(list.filter(x=>x&&x.id!=null).map(x=>[String(x.id),x]));
+ const rm=byId(remote),lm=byId(local),bm=byId(baseline);
+ const ids=new Set([...rm.keys(),...lm.keys(),...bm.keys()]);
+ const merged=[];
+ for(const id of ids){
+  const r=rm.get(id),l=lm.get(id),b=bm.get(id);
+  if(b&&(!r||!l))continue;
+  if(r&&l&&b){
+   const localChanged=ownerStableStringify(l)!==ownerStableStringify(b);
+   const remoteChanged=ownerStableStringify(r)!==ownerStableStringify(b);
+   merged.push(localChanged&&!remoteChanged?l:r);
+  }else if(r&&l)merged.push(r);
+  else if(r)merged.push(r);
+  else if(l)merged.push(l);
  }
- return Array.from(map.values());
+ const anonymous=[...remote.filter(x=>!x||x.id==null),...local.filter(x=>!x||x.id==null)];
+ return merged.concat(anonymous);
 }
 function mergeOwnerPayload(remote){
  const cloud=remote?.primoris&&typeof remote.primoris==='object'?remote.primoris:{};
  const local=data&&typeof data==='object'?data:{};
+ let baseline=null;
+ try{baseline=JSON.parse(localStorage.getItem(OWNER_BASELINE_KEY)||'null')}catch{}
+ const basePrimoris=baseline?.primoris||{};
  const merged={...cloud,...local};
- for(const key of ['tasks','events','studies','opportunities','memories','reminders','notifications'])merged[key]=mergeOwnerRecords(cloud[key],local[key]);
+ for(const key of ['tasks','events','studies','opportunities','memories','reminders','notifications']){
+  merged[key]=mergeOwnerRecords(cloud[key],local[key],basePrimoris[key]);
+ }
  merged.profile={...(cloud.profile||{}),...(local.profile||{})};
- const memories=[String(cloud.memory||''),String(local.memory||'')].filter(Boolean);
- merged.memory=Array.from(new Set(memories)).join('\n\n');
+ const baseMemory=String(basePrimoris.memory||''),localMemory=String(local.memory||''),cloudMemory=String(cloud.memory||'');
+ merged.memory=baseline&&localMemory!==baseMemory&&cloudMemory===baseMemory?localMemory:cloudMemory||localMemory;
  data=merged;
  const cf=remote?.finances&&typeof remote.finances==='object'?remote.finances:{};
  const lf=loadFinanceData();
- const finances={...cf,...lf,transactions:mergeOwnerRecords(cf.transactions,lf.transactions),legacy:{...(cf.legacy||{}),...(lf.legacy||{})}};
+ const bf=baseline?.finances||{};
+ const localOpeningChanged=Number(lf.opening||0)!==Number(bf.opening||0);
+ const remoteOpeningChanged=Number(cf.opening||0)!==Number(bf.opening||0);
+ const finances={
+  ...cf,
+  opening:localOpeningChanged&&!remoteOpeningChanged?lf.opening:(cf.opening??lf.opening??0),
+  transactions:mergeOwnerRecords(cf.transactions,lf.transactions,bf.transactions),
+  legacy:{...(cf.legacy||{}),...(localOpeningChanged&&!remoteOpeningChanged?lf.legacy||{}:{})}
+ };
  return {version:1,updatedAt:new Date().toISOString(),primoris:data,finances};
 }
 async function syncPrimorisOwnerData(){
@@ -1703,6 +1736,7 @@ async function syncPrimorisOwnerData(){
   }
   if(!write.ok)throw new Error(result.details||'Não foi possível sincronizar os dados.');
   ownerRevision=Number(result.revision||baseRevision+1);
+  localStorage.setItem(OWNER_BASELINE_KEY,JSON.stringify(ownerLocalPayload()));
   ownerCloudReady=true;
   ownerStatus('Dados sincronizados. Versão '+ownerRevision+'.',false);
   return true;
