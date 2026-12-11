@@ -2107,28 +2107,29 @@ async function applyAIAction(a){
 function updatePrimorisChatStatus(question,phase){
  if(primorisVoiceModeActive)return;
  const q=String(question||'').toLocaleLowerCase('pt-BR');
- let area='SOLICITAÇÃO GERAL';
- if(/agenda|calend|compromisso|evento|reuni[aã]o/.test(q))area='AGENDA E COMPROMISSOS';
- else if(/tarefa|pendente|lembrete|prazo/.test(q))area='TAREFAS E LEMBRETES';
- else if(/finan|gasto|despesa|saldo|entrada|dinheiro/.test(q))area='INFORMAÇÕES FINANCEIRAS';
- else if(/estud|matéria|materia|prova|exercício/.test(q))area='ÁREA DE ESTUDOS';
- else if(/mem[oó]ria|lembrar|prefer[eê]ncia/.test(q))area='MEMÓRIA';
- else if(/notícia|noticia/.test(q))area='NOTÍCIAS';
- else if(/whats|zap|mensagem/.test(q))area='WHATSAPP';
- else if(/clima|tempo|previs[aã]o/.test(q))area='PREVISÃO DO TEMPO';
- const messages={
- received:['MENSAGEM RECEBIDA','PREPARANDO ANÁLISE'],
- understand:['ENTENDENDO O PEDIDO','IDENTIFICANDO O QUE VOCÊ PRECISA'],
- context:['ORGANIZANDO INFORMAÇÕES','REUNINDO O CONTEXTO DISPONÍVEL'],
- local:['CONSULTANDO '+area,'VERIFICANDO DADOS DO PRIMORIS'],
- action:['EXECUTANDO SOLICITAÇÃO','APLICANDO A AÇÃO PEDIDA'],
- ai:['CONECTANDO À INTELIGÊNCIA','AGUARDANDO A RESPOSTA DA IA'],
- compose:['ORGANIZANDO A RESPOSTA','PREPARANDO AS INFORMAÇÕES'],
- done:['RESPOSTA PRONTA','SOLICITAÇÃO CONCLUÍDA'],
- error:['NÃO FOI POSSÍVEL CONCLUIR','VERIFIQUE A MENSAGEM DE RETORNO']
+ let area='sua solicitação';
+ let detail='com base no que você escreveu';
+ if(/agenda|calend|compromisso|evento|reuni[aã]o/.test(q)){area='sua agenda';detail='organizando as informações de agenda disponíveis';}
+ else if(/tarefa|pendente|lembrete|prazo/.test(q)){area='suas tarefas';detail='verificando as tarefas registradas';}
+ else if(/finan|gasto|despesa|saldo|entrada|dinheiro/.test(q)){area='suas finanças';detail='analisando os registros financeiros disponíveis';}
+ else if(/estud|matéria|materia|prova|exercício/.test(q)){area='seus estudos';detail='organizando o material de estudo disponível';}
+ else if(/mem[oó]ria|lembrar|prefer[eê]ncia/.test(q)){area='sua memória';detail='procurando informações salvas relacionadas';}
+ else if(/notícia|noticia/.test(q)){area='as notícias';detail='verificando as notícias disponíveis';}
+ else if(/whats|zap|mensagem/.test(q)){area='o pedido de mensagem';detail='verificando os dados necessários para continuar';}
+ else if(/clima|tempo|previs[aã]o/.test(q)){area='a previsão do tempo';detail='preparando a consulta de previsão';}
+ const stages={
+  received:['MENSAGEM RECEBIDA','LENDO SUA SOLICITAÇÃO'],
+  understand:['INTERPRETANDO O PEDIDO','IDENTIFICANDO O QUE VOCÊ PRECISA'],
+  context:['REUNINDO CONTEXTO',''+detail.toUpperCase()],
+  local:['CONSULTANDO '+area.toUpperCase(),'USANDO AS INFORMAÇÕES DISPONÍVEIS'],
+  action:['VALIDANDO A SOLICITAÇÃO','CONFERINDO OS DADOS ANTES DE AGIR'],
+  ai:['PREPARANDO A RESPOSTA','CONSULTANDO A INTELIGÊNCIA ARTIFICIAL'],
+  compose:['ORGANIZANDO A RESPOSTA','SELECIONANDO AS INFORMAÇÕES MAIS ÚTEIS'],
+  done:['RESPOSTA PRONTA','ANÁLISE CONCLUÍDA'],
+  error:['NÃO FOI POSSÍVEL CONCLUIR','EXIBINDO O MOTIVO DO PROBLEMA']
  };
- const m=messages[phase]||messages.understand;
- setPrimorisOrbStatus(m[0],m[1]);
+ const current=stages[phase]||stages.understand;
+ setPrimorisOrbStatus(current[0],current[1]);
 }
 $('chatForm').onsubmit=async e=>{
   e.preventDefault();const q=$('chatInput').value.trim();if(!q)return;
@@ -2213,6 +2214,7 @@ $('chatForm').onsubmit=async e=>{
       throw new Error(providerName+' · '+detail+(j.model?' · modelo: '+j.model:''));
     }
     if(!j.text)throw new Error(aiProviderLabel(j.provider||selectedProvider)+' não retornou texto. Verifique o teste de IA nas Configurações.');
+    updatePrimorisChatStatus(q,'compose');
     placeholder.textContent=j.text;placeholder.className='bubble ai';updatePrimorisChatStatus(q,'done');speakText(j.text);
   }catch(err){
     const message=err?.name==='AbortError'?'A IA demorou mais de 35 segundos para responder.':(err?.message||'Falha desconhecida ao chamar a IA.');
