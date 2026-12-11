@@ -1507,6 +1507,19 @@ app.get("/api/owner/data",requireOwner,async(req,res)=>{
     res.status(503).json({error:"private_storage_read_failed",details:"A tabela privada ainda não está pronta ou o banco não respondeu."});
   }
 });
+app.get("/api/owner/revision",requireOwner,async(req,res)=>{
+  res.set("Cache-Control","no-store");
+  if(!ownerSameOrigin(req)) return res.status(403).json({error:"origin_rejected"});
+  if(!supabase) return res.status(503).json({error:"private_storage_unavailable"});
+  try{
+    const {data,error}=await supabase.from("primoris_private_data").select("revision").eq("id","primary").maybeSingle();
+    if(error) throw error;
+    res.json({ok:true,exists:!!data,revision:Number(data?.revision||0)});
+  }catch(error){
+    console.error("PRIMORIS private revision read:",String(error?.message||error).slice(0,180));
+    res.status(503).json({error:"private_revision_read_failed"});
+  }
+});
 app.get("/api/owner/backups",requireOwner,async(req,res)=>{
   res.set("Cache-Control","no-store");
   if(!supabase) return res.status(503).json({error:"private_storage_unavailable"});
