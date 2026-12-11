@@ -1915,16 +1915,20 @@ function parseLocalAppointment(q){
   return {title,date};
 }
 async function createLocalAppointment(parsed){
+  updatePrimorisChatStatus('agenda','action');
+  setPrimorisOrbStatus('VALIDANDO COMPROMISSO','CONFERINDO DATA, HORÁRIO E TÍTULO');
   const blocked=requireSkill('agenda');
   if(blocked)return {error:blocked};
   const start=parsed.date,end=new Date(start);end.setHours(end.getHours()+1);
   const id=window.crypto?.randomUUID?crypto.randomUUID():`ev-${Date.now()}`;
   const event={id,title:parsed.title,date:start.toISOString(),description:'Criado pelo assistente ORION',source:'local'};
   try{
+    setPrimorisOrbStatus('SINCRONIZANDO A AGENDA','ENVIANDO O EVENTO PARA O CALENDÁRIO');
     const r=await fetch('/api/calendar/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({summary:event.title,description:event.description,start:start.toISOString(),end:end.toISOString()})});
     if(r.ok){const j=await r.json();event.id=j.event?.id||j.id||event.id;event.source='google';}
     else if(r.status!==401){const j=await r.json().catch(()=>({}));return {error:j.message||'O servidor não confirmou a criação do compromisso.'};}
   }catch(err){if(!navigator.onLine)return {error:'Sem conexão: não consegui confirmar o compromisso.'};}
+  setPrimorisOrbStatus('SALVANDO COMPROMISSO','ATUALIZANDO A AGENDA DO PRIMORIS');
   data.events.push(event);save();renderAgenda();render();
   return {message:event.source==='google'?`Compromisso “${event.title}” criado no Google Calendar para ${start.toLocaleString('pt-BR')}.`:`Compromisso “${event.title}” salvo na agenda local para ${start.toLocaleString('pt-BR')}. Conecte o Google Calendar para sincronizar.`};
 }
@@ -1999,6 +2003,7 @@ function buildAIContext(){
   };
 }
 async function requestAIAction(q){
+  setPrimorisOrbStatus('INTERPRETANDO COMANDO','IDENTIFICANDO A AÇÃO SOLICITADA');
   const assistantBlocked=requireSkill('assistant');
   if(assistantBlocked)return {clarification:assistantBlocked};
   const requestedSkill=skillForAIRequest(q);
@@ -2010,14 +2015,18 @@ async function requestAIAction(q){
   if(financeLocal)return financeLocal;
   const whatsappLocal=handleWhatsAppChatRequest(q);
   if(whatsappLocal)return {type:'local_message',message:whatsappLocal};
+  setPrimorisOrbStatus('ANALISANDO A SOLICITAÇÃO','CONSULTANDO A INTELIGÊNCIA ARTIFICIAL');
   const r=await fetch('/api/ai/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,provider:getAIProvider(),context:buildAIContext(),currentDate:new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})})});
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.details||j.error||'Não foi possível interpretar o comando.');
-  if(j.clarification&&!j.action)return {clarification:j.clarification};
+  if(j.clarification&&!j.action){setPrimorisOrbStatus('PRECISO DE UM DETALHE','AGUARDANDO UMA INFORMAÇÃO SUA');return {clarification:j.clarification};}
+  if(j.action)setPrimorisOrbStatus('AÇÃO IDENTIFICADA','PREPARANDO A EXECUÇÃO');
   return j.action||null;
 }
 async function applyAIAction(a){
   if(!a||!a.type)return null;
+  const actionStages={task:['CRIANDO TAREFA','REGISTRANDO SUA NOVA TAREFA'],delete_task:['ATUALIZANDO TAREFAS','LOCALIZANDO A TAREFA SOLICITADA'],reminder:['CONFIGURANDO LEMBRETE','PREPARANDO DATA E NOTIFICAÇÃO'],study:['ATUALIZANDO ESTUDOS','ORGANIZANDO O CONTEÚDO DE ESTUDO'],note:['SALVANDO MEMÓRIA','REGISTRANDO A INFORMAÇÃO'],finance_local:['ATUALIZANDO FINANÇAS','VALIDANDO VALOR E CATEGORIA'],expense:['ATUALIZANDO FINANÇAS','REGISTRANDO A MOVIMENTAÇÃO'],event:['CRIANDO COMPROMISSO','PREPARANDO O EVENTO NA AGENDA'],local_message:['PREPARANDO WHATSAPP','CONFERINDO CONTATO E MENSAGEM'],opportunity:['SALVANDO OPORTUNIDADE','REGISTRANDO OS DADOS']};
+  const stage=actionStages[a.type];if(stage)setPrimorisOrbStatus(stage[0],stage[1]);
   const actionSkill={
     study:'study',opportunity:'search',delete_opportunity:'search',delete_task:'tasks',
     note:'memory',task:'tasks',reminder:'taskAgent',finance_local:'finance',expense:'finance',
@@ -2198,6 +2207,7 @@ $('chatForm').onsubmit=async e=>{
     const devResult=await handleDeveloperRequest(q);if(devResult){placeholder.textContent=devResult;placeholder.className='bubble ai';speakText(devResult);return;}
     const action=await handleNaturalAction(q);if(action){placeholder.textContent=action;placeholder.className='bubble ai';speakText(action);return;}
     updatePrimorisChatStatus(q,'context');
+    setPrimorisOrbStatus('REUNINDO INFORMAÇÕES','SELECIONANDO O CONTEXTO RELEVANTE');
     const context=buildAIContext();
     const selectedProvider=getAIProvider();
     const controller=new AbortController();
@@ -2214,6 +2224,7 @@ $('chatForm').onsubmit=async e=>{
       throw new Error(providerName+' · '+detail+(j.model?' · modelo: '+j.model:''));
     }
     if(!j.text)throw new Error(aiProviderLabel(j.provider||selectedProvider)+' não retornou texto. Verifique o teste de IA nas Configurações.');
+    setPrimorisOrbStatus('ORGANIZANDO A RESPOSTA','PREPARANDO O RETORNO PARA VOCÊ');
     updatePrimorisChatStatus(q,'compose');
     placeholder.textContent=j.text;placeholder.className='bubble ai';updatePrimorisChatStatus(q,'done');speakText(j.text);
   }catch(err){
