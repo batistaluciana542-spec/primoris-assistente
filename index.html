@@ -3093,19 +3093,19 @@ function initPrimorisSpeakingParticles(){
   t+=.012;
   const overlay=document.getElementById('primorisSpeakingOverlay');
   const active=!!overlay?.classList.contains('active');
-  const target=active?Math.max(.16,Math.min(1,.20+primorisOrbAudioLevel*1.05+primorisOrbPulse*.28)):.025;
-  level+=(target-level)*.08;primorisOrbPulse*=.90;
+  const target=active?Math.max(.12,Math.min(.78,.14+primorisOrbAudioLevel*.82+primorisOrbPulse*.20)):.018;
+  level+=(target-level)*.055;primorisOrbPulse*=.935;
   ctx.clearRect(0,0,w,h);
   const cx=w/2,cy=h/2,unit=Math.min(w,h);
   for(let ring=0;ring<7;ring++){
    ctx.beginPath();
-   const base=unit*(.235+ring*.018);
-   const phase=t*(ring%2?.72:-.58)+ring*.83;
+   const base=unit*(.275+ring*.0215);
+   const phase=t*(.42+ring*.025)+ring*.83;
    for(let i=0;i<=240;i++){
     const a=i/240*Math.PI*2;
     const wave=Math.sin(a*3+phase)*(.025+level*.052)+Math.sin(a*5-phase*1.3)*(.014+level*.038)+Math.cos(a*2+phase*.7)*(.018+level*.018);
     const r=base*(1+wave);
-    const tilt=.72+Math.sin(phase*.35)*.055;
+    const tilt=.76+Math.sin(phase*.35)*.035;
     const x=cx+Math.cos(a+phase*.12)*r,y=cy+Math.sin(a+phase*.12)*r*tilt;
     if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
    }
@@ -3139,22 +3139,22 @@ function initPrimorisMainEyeParticles(){
   const voiceEnergy=Math.max(audioLevel*.68,speechPulse*.58);
   t+=.018+voiceEnergy*.045;
   const target=active?Math.min(.72,voiceEnergy*.82):.012;
-  level+=(target-level)*(active?.22:.075);
-  primorisOrbPulse*=.94;
+  level+=(target-level)*(active?.095:.045);
+  primorisOrbPulse*=.955;
   ctx.clearRect(0,0,w,h);
   const cx=w/2,cy=h/2,unit=Math.min(w,h);
-  const beat=active?(1+level*.055+speechPulse*.018):1;
+  const beat=active?(1+level*.075+speechPulse*.012):1;
   ctx.save();
   ctx.globalCompositeOperation='screen';
   // Filamentos orbitais irregulares, com centro vazado como na referência.
   for(let ring=0;ring<8;ring++){
-   const orbit=ring/8,base=unit*(.414+orbit*.0816)*beat;
+   const orbit=ring/8,base=unit*(.455+orbit*.090)*beat;
    const rotation=t*(.78+ring*.055)+ring*1.13+voiceEnergy*.18;
    const phase=t*(.78+ring*.035)+ring*1.71+voiceEnergy*.42;
    ctx.beginPath();
    for(let i=0;i<=360;i++){
     const a=i/360*Math.PI*2;
-    const wave=Math.sin(a*2+phase)*(.035+level*.075)+Math.sin(a*3-phase*1.3)*(.022+level*.055)+Math.cos(a*5+phase*.7)*(.016+level*.035);
+    const wave=Math.sin(a*2+phase)*(.025+level*.052)+Math.sin(a*3-phase*1.3)*(.016+level*.038)+Math.cos(a*5+phase*.7)*(.012+level*.026);
     const radius=base*(1+wave),ex=Math.cos(a)*radius,ey=Math.sin(a)*radius*.82;
     const x=cx+ex*Math.cos(rotation)-ey*Math.sin(rotation);
     const y=cy+ex*Math.sin(rotation)+ey*Math.cos(rotation);
@@ -4133,7 +4133,7 @@ function primorisBindWakeRecognition(){
       .replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
 
     if(primorisWakeMode==='wake'){
-      if(/\bprimor(?:is|iz|es)\b|\bprimor\s+is\b/.test(heard)){
+      if(/\bprimor(?:is|iz|es|os)\b|\bprimos\b|\bprimo\s+is\b|\bprimor\s+is\b/.test(heard)){
         primorisWakeTriggered=true;
         primorisWakeMode='command';
         primorisWakeCommandStartedAt=Date.now();
