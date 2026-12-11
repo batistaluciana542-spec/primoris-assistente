@@ -36,6 +36,16 @@ function decryptGoogleToken(value){try{const raw=Buffer.from(String(value||""),"
 function getCookie(req,name){const header=String(req.headers.cookie||"");const found=header.split(";").map(x=>x.trim()).find(x=>x.startsWith(name+"="));return found?decodeURIComponent(found.slice(name.length+1)):null;}
 function setGoogleRefreshCookie(res,token){const secure=process.env.NODE_ENV==="production"?"; Secure":"";res.setHeader("Set-Cookie",GOOGLE_REFRESH_COOKIE+"="+encodeURIComponent(encryptGoogleToken(token))+"; Max-Age=31536000; Path=/; HttpOnly; SameSite=Lax"+secure);}
 function clearGoogleRefreshCookie(res){res.setHeader("Set-Cookie",GOOGLE_REFRESH_COOKIE+"=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax");}
+
+// Registra apenas metadados seguros dos erros Google.
+// Objetos de erro completos podem conter cabeçalhos e tokens de autenticação.
+function logGoogleApiError(label, error) {
+  console.error(label, {
+    name: String(error?.name || "Error").slice(0, 80),
+    code: String(error?.code || "").slice(0, 80),
+    status: Number(error?.response?.status || error?.status || 0) || null
+  });
+}
 app.use((req,res,next)=>{if(!req.session.tokens){const refreshToken=decryptGoogleToken(getCookie(req,GOOGLE_REFRESH_COOKIE));if(refreshToken){req.session.tokens={refresh_token:refreshToken};req.session.gmailConnected=true;}}next();});
 
 app.use(express.static(path.join(__dirname)));
@@ -541,7 +551,7 @@ app.get("/auth/google/callback", async (req, res) => {
 
     res.redirect("/#integrations");
   } catch (e) {
-    console.error("Google OAuth:", e);
+    logGoogleApiError("Google OAuth:", e);
 
     res
       .status(500)
@@ -596,7 +606,7 @@ app.get("/api/gmail/messages", async (req, res) => {
     }
     res.json({ ok: true, messages });
   } catch (e) {
-    console.error("Gmail messages:", e);
+    logGoogleApiError("Gmail messages:", e);
     res.status(502).json({ error: "gmail_request_failed", details: e.message || "Falha ao consultar Gmail." });
   }
 });
@@ -622,7 +632,7 @@ app.get("/api/gmail/message/:id", async (req, res) => {
     const body = decodeGmailPart(payload) || full.data.snippet || "";
     res.json({ ok: true, id, subject: gmailHeader(payload.headers, "Subject"), from: gmailHeader(payload.headers, "From"), date: gmailHeader(payload.headers, "Date"), snippet: full.data.snippet || "", body });
   } catch (e) {
-    console.error("Gmail message:", e);
+    logGoogleApiError("Gmail message:", e);
     res.status(502).json({ error: "gmail_message_failed", details: e.message || "Falha ao abrir e-mail." });
   }
 });
@@ -652,7 +662,7 @@ app.post("/api/gmail/draft", async (req, res) => {
     const draft = await gmail.users.drafts.create({ userId: "me", requestBody: { message: { raw: makeRawEmail({ to, subject, body }) } } });
     res.json({ ok: true, draftId: draft.data.id });
   } catch (e) {
-    console.error("Gmail draft:", e);
+    logGoogleApiError("Gmail draft:", e);
     res.status(502).json({ error: "gmail_draft_failed", details: e.message || "Falha ao criar rascunho." });
   }
 });
@@ -705,7 +715,7 @@ app.get("/api/calendar/events", async (req, res) => {
     });
 
   } catch (e) {
-    console.error("Calendar events:", e);
+    logGoogleApiError("Calendar events:", e);
 
     res.status(500).json({
       error: "calendar_error",
@@ -805,10 +815,7 @@ app.post("/api/calendar/create", async (req, res) => {
     });
 
   } catch (e) {
-    console.error(
-      "Erro ao criar evento:",
-      e
-    );
+    logGoogleApiError("Erro ao criar evento:", e);
 
     res.status(500).json({
       error: "calendar_create_error",
@@ -905,10 +912,7 @@ app.put("/api/calendar/edit/:eventId", async (req, res) => {
     });
 
   } catch (e) {
-    console.error(
-      "Erro ao editar evento:",
-      e
-    );
+    logGoogleApiError("Erro ao editar evento:", e);
 
     res.status(500).json({
       error: "calendar_edit_error",
@@ -962,10 +966,7 @@ app.delete(
       });
 
     } catch (e) {
-      console.error(
-        "Erro ao excluir evento:",
-        e
-      );
+      logGoogleApiError("Erro ao excluir evento:", e);
 
       res.status(500).json({
         error: "calendar_delete_error",
@@ -1406,6 +1407,44 @@ function requireOwner(req,res,next){
   if(!ownerSessionValid(req)) return res.status(401).json({error:"owner_auth_required",details:"Entre na área privada do PRIMORIS."});
   next();
 }
+app.get("/api/owner/diagnostics",requireOwner,async(req,res)=>{
+  res.set("Cache-Control","no-store");
+  const result={
+    ok:true,
+    supabaseConfigured:!!supabase,
+    urlConfigured:!!SUPABASE_URL,
+    dnsResolved:false,
+    privateTableReadable:false,
+    dnsError:null,
+    databaseError:null
+  };
+  if(!SUPABASE_URL||!supabase){
+    result.ok=false;
+    result.databaseError="supabase_not_configured";
+    return res.status(503).json(result);
+  }
+  try{
+    const hostname=new URL(SUPABASE_URL).hostname;
+    await require("dns").promises.lookup(hostname);
+    result.dnsResolved=true;
+  }catch(error){
+    result.ok=false;
+    result.dnsError=String(error?.code||error?.name||"dns_lookup_failed").slice(0,80);
+    return res.status(503).json(result);
+  }
+  try{
+    const {error}=await supabase.from("primoris_private_data")
+      .select("id,revision").eq("id","primary").maybeSingle();
+    if(error) throw error;
+    result.privateTableReadable=true;
+    return res.json(result);
+  }catch(error){
+    result.ok=false;
+    result.databaseError=String(error?.code||error?.name||"database_query_failed").slice(0,80);
+    console.error("PRIMORIS diagnostic:",result.databaseError);
+    return res.status(503).json(result);
+  }
+});
 app.get("/api/owner/status",(req,res)=>{
   res.set("Cache-Control","no-store");
   res.json({configured:OWNER_PASSWORD.length>=16,authenticated:ownerSessionValid(req)});
