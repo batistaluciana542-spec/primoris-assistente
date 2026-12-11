@@ -2120,8 +2120,8 @@ function render(){
   $('statTasks').textContent=(data.tasks||[]).filter(x=>!x.done).length;
   renderTasks();
   $('statEvents').textContent=(data.events||[]).length;
-  $('statStudies').textContent=(data.studies||[]).length;
-  $('brief').textContent=`Você tem ${(data.tasks||[]).filter(x=>!x.done).length} tarefa(s) pendente(s), ${(data.events||[]).length} evento(s) sincronizado(s) e ${(data.studies||[]).length} registro(s) de estudo.`;
+  $('statStudies').textContent=getStudyCount();
+  $('brief').textContent=`Você tem ${(data.tasks||[]).filter(x=>!x.done).length} tarefa(s) pendente(s), ${(data.events||[]).length} evento(s) sincronizado(s) e ${getStudyCount()} registro(s) de estudo.`;
   renderAgenda();renderStudies();renderOpps();renderDashboard();renderTasksManager();
 }
 
@@ -2150,9 +2150,30 @@ $('taskForm').onsubmit=e=>{e.preventDefault();const title=$('taskTitle').value.t
 function renderAgenda(){const ev=(data.events||[]).slice().sort((a,b)=>new Date(a.date||0)-new Date(b.date||0)),d=new Date(),today=new Date(d.getFullYear(),d.getMonth(),d.getDate()),tomorrow=new Date(today);tomorrow.setDate(tomorrow.getDate()+1);const end=new Date(tomorrow);end.setDate(end.getDate()+1);const put=(id,a)=>{const el=$(id);if(el)el.innerHTML=a.length?a.map(eventMarkup).join(''):'<div class="muted">Nenhum evento.</div>'};put('agendaToday',ev.filter(x=>new Date(x.date)>=today&&new Date(x.date)<tomorrow));put('agendaTomorrow',ev.filter(x=>new Date(x.date)>=tomorrow&&new Date(x.date)<end));put('agendaList',ev)}
 function eventMarkup(e){const d=new Date(e.date),when=!isNaN(d)?d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'Data não informada';return `<div class="item"><div><b>${escapeHtml(e.title||'Evento')}</b><div class="event-meta">${escapeHtml(when)} · ${e.source==='local'?'Local':'Google Calendar'}</div></div><div class="item-actions"><button class="btn" onclick="editEvent('${escapeHtml(e.id||'')}')">Editar</button><button class="btn danger" onclick="deleteEvent('${escapeHtml(e.id||'')}')">Excluir</button></div></div>`}
 
+let studyDisplayLimit=50;
+function getStudyCount(){
+  const arr=Array.isArray(data.studies)?data.studies:[];
+  let count=0;
+  arr.forEach(item=>{if(item&&typeof item==='object'&&!Array.isArray(item))count++;});
+  return count;
+}
+function getRecentStudies(limit){
+  const arr=Array.isArray(data.studies)?data.studies:[];
+  const found=[];
+  for(let i=arr.length-1;i>=0&&found.length<limit;i--){
+    const item=arr[i];
+    if(item&&typeof item==='object'&&!Array.isArray(item))found.push(item);
+  }
+  return found;
+}
+function loadMoreStudies(){studyDisplayLimit=Math.min(studyDisplayLimit+50,5000);renderStudies();}
 function renderStudies(){
-  const box=$('studyList');const arr=data.studies||[];
-  box.innerHTML=arr.length?arr.slice().reverse().map(x=>`<div class="item"><b>${escapeHtml(x.title)}</b><br><small>${escapeHtml(x.kind||'Sessão')} · ${x.minutes?escapeHtml(x.minutes)+' min · ':''}${x.date?escapeHtml(String(x.date).slice(0,10))+' · ':''}${x.grade!==null&&x.grade!==undefined&&x.grade!==''?'Nota: '+escapeHtml(x.grade)+' · ':''}${escapeHtml(x.notes||'Sem observações')}</small></div>`).join(''):'<div class="muted">Nenhum estudo registrado.</div>';
+  const box=$('studyList');if(!box)return;
+  const count=getStudyCount(),recent=getRecentStudies(studyDisplayLimit);
+  box.innerHTML=recent.length?recent.map(x=>`<div class="item"><b>${escapeHtml(x.title||'Estudo')}</b><br><small>${escapeHtml(x.kind||'Sessão')} · ${x.minutes?escapeHtml(x.minutes)+' min · ':''}${x.date?escapeHtml(String(x.date).slice(0,10))+' · ':''}${x.grade!==null&&x.grade!==undefined&&x.grade!==''?'Nota: '+escapeHtml(x.grade)+' · ':''}${escapeHtml(x.notes||'Sem observações')}</small></div>`).join(''):'<div class="muted">Nenhum estudo válido registrado.</div>';
+  const more=$('studyLoadMore'),status=$('studyListStatus');
+  if(more)more.style.display=count>recent.length&&recent.length<5000?'inline-flex':'none';
+  if(status)status.textContent=`Mostrando ${recent.length} de ${count} registro(s) válido(s).`;
 }
 function renderOpps(){
   const box=$('oppList');const arr=data.opportunities||[];
@@ -2692,7 +2713,7 @@ function renderIntelligence(){
   $('intelAgenda').innerHTML=upcoming.length?upcoming.map(x=>`<div class="item"><b>${escapeHtml(x.title)}</b><div class="event-meta">${new Date(x.date).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div></div>`).join(''):'<div class="muted">Nenhum compromisso próximo.</div>';
   const tasks=(data.tasks||[]).filter(x=>!x.done).sort((a,b)=>new Date(a.dueDate||a.date||'2999')-new Date(b.dueDate||b.date||'2999')).slice(0,5);
   $('intelTasks').innerHTML=tasks.length?tasks.map(x=>`<div class="item"><b>${escapeHtml(x.title)}</b><div class="event-meta">${x.dueDate?new Date(x.dueDate+'T12:00:00').toLocaleDateString('pt-BR'):'Sem prazo'}</div></div>`).join(''):'<div class="muted">Nenhuma tarefa pendente.</div>';
-  const studies=(data.studies||[]).slice(-5).reverse();
+  const studies=getRecentStudies(5);
   $('intelStudies').innerHTML=studies.length?studies.map(x=>`<div class="item"><b>${escapeHtml(x.title||'Estudo')}</b><div class="event-meta">${x.minutes?x.minutes+' min · ':''}${x.date?new Date(x.date).toLocaleDateString('pt-BR'):''}</div></div>`).join(''):'<div class="muted">Nenhum estudo registrado.</div>';
   const newsItems=[...document.querySelectorAll('#newsList .card')].slice(0,5);
   $('intelNews').innerHTML=newsItems.length?newsItems.map(a=>`<a class="item intel-news-link" href="${a.href}" target="_blank" rel="noopener"><b>${a.querySelector('h3')?.textContent||'Notícia'}</b><div class="event-meta">${a.querySelector('.muted')?.textContent||'Informações'}</div></a>`).join(''):'<div class="muted">Abra Informações para carregar as notícias.</div>';
@@ -3018,7 +3039,7 @@ function smartDashboardBrief(){
   const pending=(data.tasks||[]).filter(t=>!t.done).length;
   const today=new Date();const start=new Date(today.getFullYear(),today.getMonth(),today.getDate()),end=new Date(start);end.setDate(end.getDate()+1);
   const todayEvents=(data.events||[]).filter(e=>{const d=new Date(e.date);return d>=start&&d<end}).length;
-  const studies=(data.studies||[]).filter(x=>String(x.date||'').slice(0,10)===today.toISOString().slice(0,10)).length;
+  const studies=getRecentStudies(5000).filter(x=>String(x.date||'').slice(0,10)===today.toISOString().slice(0,10)).length;
   const parts=[];if(todayEvents)parts.push(`${todayEvents} compromisso(s) hoje`);if(pending)parts.push(`${pending} tarefa(s) pendente(s)`);if(studies)parts.push(`${studies} estudo(s) registrado(s) hoje`);
   return parts.length?parts.join(' · ')+'.':'Seu dia está livre de registros urgentes. Você venceu a agenda, por enquanto.';
 }
@@ -3064,7 +3085,7 @@ function renderDashboard(){
   }
 
   const studyBox=$('dashStudies');
-  if(studyBox)studyBox.innerHTML=(data.studies||[]).slice(-4).reverse().map(x=>`<div class="item"><b>${escapeHtml(x.title||'Estudo')}</b><div class="event-meta">${escapeHtml(x.kind||'Estudo')}${x.grade!==null&&x.grade!==undefined?' · Nota '+escapeHtml(x.grade):''}</div></div>`).join('')||'<div class="muted">Nenhum registro de estudo.</div>';
+  if(studyBox)studyBox.innerHTML=getRecentStudies(4).map(x=>`<div class="item"><b>${escapeHtml(x.title||'Estudo')}</b><div class="event-meta">${escapeHtml(x.kind||'Estudo')}${x.grade!==null&&x.grade!==undefined?' · Nota '+escapeHtml(x.grade):''}</div></div>`).join('')||'<div class="muted">Nenhum registro de estudo.</div>';
 
   if($('dashboardDate'))$('dashboardDate').textContent=now.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'short'}).replace(/\./g,'').toUpperCase();
   if($('dashboardGreeting')){
@@ -3082,7 +3103,7 @@ function renderGlobalSearch(){
  (data.tasks||[]).forEach(x=>add('Tarefa',x.title,`${x.dueDate||''} ${x.priority||''}`,'tasks'));
  (data.memories||[]).forEach(x=>add('Memória',x.text,x.category||'','memory'));
  (data.events||[]).forEach(x=>add('Compromisso',x.title,`${x.date||''} ${x.description||''}`,'agenda'));
- (data.studies||[]).forEach(x=>add('Estudos',x.title,`${x.kind||''} ${x.notes||''} ${x.date||''}`,'studies'));
+ getRecentStudies(5000).forEach(x=>add('Estudos',x.title,`${x.kind||''} ${x.notes||''} ${x.date||''}`,'studies'));
  loadFinanceData().transactions.forEach(x=>add('Movimentação',x.description,`${x.category} ${x.type} ${x.amount} ${x.date}`,'finance'));
  box.innerHTML=out.length?out.slice(0,80).map(x=>`<div class="item"><span class="badge">${escapeHtml(x.type)}</span><b>${escapeHtml(x.title)}</b><div class="event-meta">${escapeHtml(x.detail)}</div><button class="btn" onclick="showPage('${x.page}')">Abrir</button></div>`).join(''):'<div class="muted">Nenhum resultado encontrado.</div>';
 }
