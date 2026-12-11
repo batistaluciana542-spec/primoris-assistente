@@ -1531,6 +1531,10 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
   </div>
 </div>
     <div class="grid2"><div class="card"><h3>Dados</h3><div class="actions backup-actions"><button id="exportDataButton" class="btn" type="button" onclick="exportData()">📦 Exportar dados</button><button id="importDataButton" class="btn" type="button" onclick="document.getElementById('importFile').click()">📥 Importar dados</button><input id="importFile" type="file" accept=".json,application/json" hidden><button class="btn danger" type="button" onclick="resetData()">Apagar dados locais</button></div></div><div class="card"><h3>Sistema</h3><p id="systemStatus" class="muted">Verificando servidor...</p><button class="btn" type="button" onclick="testAI()">Testar IA</button></div></div>
+    <div class="card" style="margin-top:14px" id="cloudBackupCard">
+      <div class="row"><div><h3>Backups privados na nuvem</h3><p class="muted">Snapshots automáticos antes das alterações sincronizadas. A recuperação substitui os dados atuais pela versão escolhida.</p></div><button class="btn" type="button" onclick="loadPrimorisCloudBackups()">Atualizar</button></div>
+      <div id="cloudBackupList" class="list"><div class="muted">Entre na área privada para consultar os backups.</div></div>
+    </div>
     <div class="card dev-card" style="margin-top:14px"><div class="row"><div><h3>Modo desenvolvedor da IA</h3><p id="devStatus" class="muted">Verificando autorização...</p></div><span id="devBadge" class="badge">BLOQUEADO</span></div><div class="actions" style="margin-top:10px"><input id="devKeyInput" type="password" autocomplete="off" placeholder="Chave do modo desenvolvedor"><button class="btn primary" type="button" onclick="unlockDeveloperMode()">Ativar</button><button class="btn danger" type="button" onclick="lockDeveloperMode()">Bloquear</button></div><p class="muted" style="margin-top:8px">A chave fica somente nesta sessão do navegador e não é enviada ao Gemini. Depois de ativar, a IA poderá aplicar alterações no site pelos seus comandos.</p></div>
   <style id="primoris-voice-settings-panel">
       #primorisVoiceSettings{margin-top:14px;padding:18px;border:1px solid rgba(84,232,255,.28);border-radius:20px;background:linear-gradient(145deg,rgba(8,11,25,.82),rgba(27,13,42,.78));box-shadow:0 0 28px rgba(84,232,255,.08)}
@@ -1646,29 +1650,65 @@ let ownerAuthenticated=false;
 let ownerCloudReady=false;
 let ownerSyncTimer=null;
 let ownerSyncBusy=false;
+let ownerRevision=0;
+let ownerPollTimer=null;
+const OWNER_SYNC_POLL_MS=30000;
 function ownerStatus(message,isError=true){const el=$('primorisOwnerStatus');if(el){el.textContent=message||'';el.style.color=isError?'#ffb5c1':'#78f0c0'}}
 function ownerGate(show){const el=$('primorisOwnerGate');if(el)el.style.display=show?'flex':'none'}
 function ownerLocalPayload(){return {version:1,updatedAt:new Date().toISOString(),primoris:data,finances:loadFinanceData()}}
-function mergeOwnerRecords(remoteList,localList){
- const map=new Map();
- for(const item of [...(Array.isArray(remoteList)?remoteList:[]),...(Array.isArray(localList)?localList:[])]){
-  const key=item&&item.id!=null?'id:'+String(item.id):'json:'+JSON.stringify(item);
-  map.set(key,item);
+const OWNER_BASELINE_KEY='primoris_owner_cloud_baseline_v1';
+function ownerStableStringify(value){
+ if(Array.isArray(value))return '['+value.map(ownerStableStringify).join(',')+']';
+ if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+ownerStableStringify(value[k])).join(',')+'}';
+ return JSON.stringify(value);
+}
+function mergeOwnerRecords(remoteList,localList,baselineList){
+ const remote=Array.isArray(remoteList)?remoteList:[];
+ const local=Array.isArray(localList)?localList:[];
+ const baseline=Array.isArray(baselineList)?baselineList:[];
+ const byId=list=>new Map(list.filter(x=>x&&x.id!=null).map(x=>[String(x.id),x]));
+ const rm=byId(remote),lm=byId(local),bm=byId(baseline);
+ const ids=new Set([...rm.keys(),...lm.keys(),...bm.keys()]);
+ const merged=[];
+ for(const id of ids){
+  const r=rm.get(id),l=lm.get(id),b=bm.get(id);
+  if(b&&(!r||!l))continue;
+  if(r&&l&&b){
+   const localChanged=ownerStableStringify(l)!==ownerStableStringify(b);
+   const remoteChanged=ownerStableStringify(r)!==ownerStableStringify(b);
+   merged.push(localChanged&&!remoteChanged?l:r);
+  }else if(r&&l)merged.push(r);
+  else if(r)merged.push(r);
+  else if(l)merged.push(l);
  }
- return Array.from(map.values());
+ const anonymous=[...remote.filter(x=>!x||x.id==null),...local.filter(x=>!x||x.id==null)];
+ return merged.concat(anonymous);
 }
 function mergeOwnerPayload(remote){
  const cloud=remote?.primoris&&typeof remote.primoris==='object'?remote.primoris:{};
  const local=data&&typeof data==='object'?data:{};
+ let baseline=null;
+ try{baseline=JSON.parse(localStorage.getItem(OWNER_BASELINE_KEY)||'null')}catch{}
+ const basePrimoris=baseline?.primoris||{};
  const merged={...cloud,...local};
- for(const key of ['tasks','events','studies','opportunities','memories','reminders','notifications'])merged[key]=mergeOwnerRecords(cloud[key],local[key]);
+ for(const key of ['tasks','events','studies','opportunities','memories','reminders','notifications']){
+  merged[key]=mergeOwnerRecords(cloud[key],local[key],basePrimoris[key]);
+ }
  merged.profile={...(cloud.profile||{}),...(local.profile||{})};
- const memories=[String(cloud.memory||''),String(local.memory||'')].filter(Boolean);
- merged.memory=Array.from(new Set(memories)).join('\n\n');
+ const baseMemory=String(basePrimoris.memory||''),localMemory=String(local.memory||''),cloudMemory=String(cloud.memory||'');
+ merged.memory=baseline&&localMemory!==baseMemory&&cloudMemory===baseMemory?localMemory:cloudMemory||localMemory;
  data=merged;
  const cf=remote?.finances&&typeof remote.finances==='object'?remote.finances:{};
  const lf=loadFinanceData();
- const finances={...cf,...lf,transactions:mergeOwnerRecords(cf.transactions,lf.transactions),legacy:{...(cf.legacy||{}),...(lf.legacy||{})}};
+ const bf=baseline?.finances||{};
+ const localOpeningChanged=Number(lf.opening||0)!==Number(bf.opening||0);
+ const remoteOpeningChanged=Number(cf.opening||0)!==Number(bf.opening||0);
+ const finances={
+  ...cf,
+  opening:localOpeningChanged&&!remoteOpeningChanged?lf.opening:(cf.opening??lf.opening??0),
+  transactions:mergeOwnerRecords(cf.transactions,lf.transactions,bf.transactions),
+  legacy:{...(cf.legacy||{}),...(localOpeningChanged&&!remoteOpeningChanged?lf.legacy||{}:{})}
+ };
  return {version:1,updatedAt:new Date().toISOString(),primoris:data,finances};
 }
 async function syncPrimorisOwnerData(){
@@ -1679,6 +1719,7 @@ async function syncPrimorisOwnerData(){
   const current=await read.json().catch(()=>({}));
   if(!read.ok)throw new Error(current.details||'Armazenamento seguro indisponível.');
   let payload;
+  const baseRevision=Number(current.revision||0);
   if(current.exists){
    payload=mergeOwnerPayload(current.payload);
    localStorage.setItem(KEY,JSON.stringify(data));
@@ -1689,11 +1730,19 @@ async function syncPrimorisOwnerData(){
   }else{
    payload=ownerLocalPayload();
   }
-  const write=await fetch('/api/owner/data',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({payload})});
+  const write=await fetch('/api/owner/data',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({payload,baseRevision})});
   const result=await write.json().catch(()=>({}));
+  if(write.status===409){
+   ownerRevision=Number(result.revision??baseRevision);
+   ownerCloudReady=true;
+   ownerStatus('Outra sessão alterou os dados. A sincronização será refeita com a versão mais recente.',false);
+   return false;
+  }
   if(!write.ok)throw new Error(result.details||'Não foi possível sincronizar os dados.');
+  ownerRevision=Number(result.revision||baseRevision+1);
+  localStorage.setItem(OWNER_BASELINE_KEY,JSON.stringify(ownerLocalPayload()));
   ownerCloudReady=true;
-  ownerStatus('Dados sincronizados com armazenamento privado.',false);
+  ownerStatus('Dados sincronizados. Versão '+ownerRevision+'.',false);
   return true;
  }catch(e){
   ownerCloudReady=false;
@@ -1706,6 +1755,60 @@ function queuePrimorisOwnerSync(){
  if(!ownerAuthenticated||!ownerCloudReady)return;
  clearTimeout(ownerSyncTimer);
  ownerSyncTimer=setTimeout(()=>syncPrimorisOwnerData(),1400);
+}
+function startPrimorisOwnerPolling(){
+ if(ownerPollTimer)clearInterval(ownerPollTimer);
+ ownerPollTimer=setInterval(()=>{if(document.visibilityState==='visible')syncPrimorisOwnerData()},OWNER_SYNC_POLL_MS);
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&ownerAuthenticated)syncPrimorisOwnerData();
+ });
+}
+async function loadPrimorisCloudBackups(){
+ const list=$('cloudBackupList');
+ if(!list)return;
+ list.innerHTML='<div class="muted">Carregando backups...</div>';
+ try{
+  const response=await fetch('/api/owner/backups?limit=20',{cache:'no-store',credentials:'same-origin'});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.details||'Não foi possível carregar os backups.');
+  list.innerHTML='';
+  if(!Array.isArray(result.backups)||!result.backups.length){
+   list.innerHTML='<div class="muted">Ainda não há backups automáticos. O primeiro será criado antes da próxima alteração na nuvem.</div>';
+   return;
+  }
+  result.backups.forEach(backup=>{
+   const row=document.createElement('div');row.className='item row';
+   const info=document.createElement('div');
+   const title=document.createElement('strong');title.textContent='Versão '+backup.revision;
+   const meta=document.createElement('small');meta.textContent=' · '+new Date(backup.created_at).toLocaleString('pt-BR')+' · '+(backup.reason==='before_restore'?'antes de recuperação':'antes de sincronização');
+   info.append(title,meta);
+   const button=document.createElement('button');button.type='button';button.className='btn';button.textContent='Recuperar';
+   button.addEventListener('click',()=>restorePrimorisCloudBackup(backup.id));
+   row.append(info,button);list.appendChild(row);
+  });
+ }catch(e){list.innerHTML='';const error=document.createElement('div');error.className='muted';error.textContent=e.message||'Falha ao consultar backups.';list.appendChild(error)}
+}
+async function restorePrimorisCloudBackup(backupId){
+ if(!ownerAuthenticated)return toast('Entre na área privada antes de recuperar um backup.');
+ if(!confirm('Recuperar esta versão? Os dados atuais serão substituídos. Antes disso, o estado atual também será salvo como backup.'))return;
+ try{
+  const currentResponse=await fetch('/api/owner/data',{cache:'no-store',credentials:'same-origin'});
+  const current=await currentResponse.json().catch(()=>({}));
+  if(!currentResponse.ok)throw new Error(current.details||'Não foi possível verificar a versão atual.');
+  const response=await fetch('/api/owner/backups/'+encodeURIComponent(backupId)+'/restore',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:true,baseRevision:Number(current.revision||0)})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.details||'Não foi possível recuperar esse backup.');
+  if(!result.payload?.primoris||!result.payload?.finances)throw new Error('O backup retornou dados incompletos. Os dados locais não foram substituídos.');
+  data=result.payload.primoris;
+  localStorage.setItem(KEY,JSON.stringify(data));
+  saveFinanceData(result.payload.finances);
+  localStorage.setItem(OWNER_BASELINE_KEY,JSON.stringify(result.payload));
+  ownerRevision=Number(result.revision||0);ownerCloudReady=true;
+  render();if(typeof renderMemories==='function')renderMemories();if(typeof renderFinancas==='function')renderFinancas();
+  ownerStatus('Backup recuperado com segurança. Versão '+ownerRevision+'.',false);
+  toast('Backup recuperado.');
+  await loadPrimorisCloudBackups();
+ }catch(e){ownerStatus(e.message||'Falha na recuperação.');toast(e.message||'Falha na recuperação.')}
 }
 async function loginPrimorisOwner(event){
  if(event)event.preventDefault();
@@ -1723,6 +1826,8 @@ async function loginPrimorisOwner(event){
   if(input)input.value='';
   ownerGate(false);
   const synced=await syncPrimorisOwnerData();
+  startPrimorisOwnerPolling();
+  loadPrimorisCloudBackups();
   if(!synced)toast('Acesso liberado. Os dados locais foram preservados.');
  }catch(e){ownerStatus(e.message||'Falha ao entrar.')}
  finally{if(button)button.disabled=false}
@@ -1742,6 +1847,8 @@ async function initPrimorisOwnerAccess(){
    ownerAuthenticated=true;
    ownerGate(false);
    await syncPrimorisOwnerData();
+   startPrimorisOwnerPolling();
+   loadPrimorisCloudBackups();
    return;
   }
   ownerStatus('Acesso bloqueado até a autenticação.',false);

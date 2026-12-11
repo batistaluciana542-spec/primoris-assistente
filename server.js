@@ -1438,29 +1438,112 @@ app.get("/api/owner/data",requireOwner,async(req,res)=>{
   res.set("Cache-Control","no-store");
   if(!supabase) return res.status(503).json({error:"private_storage_unavailable",details:"O armazenamento seguro não está conectado."});
   try{
-    const {data,error}=await supabase.from("primoris_private_data").select("payload,updated_at").eq("id","primary").maybeSingle();
+    const {data,error}=await supabase.from("primoris_private_data").select("payload,updated_at,revision").eq("id","primary").maybeSingle();
     if(error) throw error;
-    res.json({ok:true,exists:!!data,payload:data?.payload||null,updatedAt:data?.updated_at||null});
+    res.json({ok:true,exists:!!data,payload:data?.payload||null,updatedAt:data?.updated_at||null,revision:Number(data?.revision||0)});
   }catch(e){
     console.error("PRIMORIS private data read:",e.message);
     res.status(503).json({error:"private_storage_read_failed",details:"A tabela privada ainda não está pronta ou o banco não respondeu."});
+  }
+});
+app.get("/api/owner/backups",requireOwner,async(req,res)=>{
+  res.set("Cache-Control","no-store");
+  if(!supabase) return res.status(503).json({error:"private_storage_unavailable"});
+  try{
+    const limit=Math.min(30,Math.max(1,Number(req.query.limit)||15));
+    const {data,error}=await supabase.from("primoris_private_backups").select("id,revision,created_at,reason").order("created_at",{ascending:false}).limit(limit);
+    if(error) throw error;
+    res.json({ok:true,backups:data||[]});
+  }catch(e){
+    console.error("PRIMORIS backup list:",e.message);
+    res.status(503).json({error:"private_backup_read_failed",details:"Não foi possível consultar os backups. Verifique a migração SQL."});
+  }
+});
+app.post("/api/owner/backups/:id/restore",requireOwner,async(req,res)=>{
+  if(!ownerSameOrigin(req)) return res.status(403).json({error:"origin_rejected"});
+  if(req.body?.confirm!==true) return res.status(400).json({error:"restore_confirmation_required",details:"Confirme a recuperação antes de continuar."});
+  if(!supabase) return res.status(503).json({error:"private_storage_unavailable"});
+  const baseRevision=Number(req.body?.baseRevision);
+  if(!Number.isSafeInteger(baseRevision)||baseRevision<0) return res.status(400).json({error:"base_revision_required"});
+  try{
+    const {data:current,error:currentError}=await supabase.from("primoris_private_data").select("payload,revision").eq("id","primary").maybeSingle();
+    if(currentError) throw currentError;
+    if(!current||Number(current.revision||1)!==baseRevision) return res.status(409).json({error:"sync_conflict",details:"Os dados mudaram desde a última leitura. Atualize antes de recuperar.",revision:Number(current?.revision||0)});
+    const {data:backup,error:backupReadError}=await supabase.from("primoris_private_backups").select("payload,revision").eq("id",String(req.params.id)).single();
+    if(backupReadError) throw backupReadError;
+    const {error:archiveError}=await supabase.from("primoris_private_backups").insert({payload:current.payload,revision:Number(current.revision||1),reason:"before_restore"});
+    if(archiveError) throw archiveError;
+    const {data:restored,error:restoreError}=await supabase.from("primoris_private_data")
+      .update({payload:backup.payload,revision:baseRevision+1,updated_at:new Date().toISOString()})
+      .eq("id","primary").eq("revision",baseRevision)
+      .select("revision,updated_at").maybeSingle();
+    if(restoreError) throw restoreError;
+    if(!restored) return res.status(409).json({error:"sync_conflict",details:"A nuvem mudou durante a recuperação. Nenhum dado foi substituído."});
+    res.json({ok:true,revision:Number(restored.revision),updatedAt:restored.updated_at,payload:backup.payload});
+  }catch(e){
+    console.error("PRIMORIS backup restore:",e.message);
+    res.status(503).json({error:"private_backup_restore_failed",details:"Não foi possível recuperar esse backup. Os dados atuais foram preservados."});
   }
 });
 app.put("/api/owner/data",requireOwner,async(req,res)=>{
   if(!ownerSameOrigin(req)) return res.status(403).json({error:"origin_rejected"});
   if(!supabase) return res.status(503).json({error:"private_storage_unavailable",details:"O armazenamento seguro não está conectado."});
   const payload=req.body?.payload;
+  const baseRevision=Number(req.body?.baseRevision);
   if(!payload || typeof payload!=="object" || Array.isArray(payload) || !payload.primoris || typeof payload.primoris!=="object" || !payload.finances || typeof payload.finances!=="object"){
     return res.status(400).json({error:"private_payload_invalid"});
   }
+  if(!Number.isSafeInteger(baseRevision)||baseRevision<0) return res.status(400).json({error:"base_revision_required",details:"A versão-base da sincronização está ausente. Atualize a página."});
   if(Buffer.byteLength(JSON.stringify(payload),"utf8")>8*1024*1024) return res.status(413).json({error:"private_payload_too_large"});
   try{
-    const {data,error}=await supabase.from("primoris_private_data").upsert({id:"primary",payload,updated_at:new Date().toISOString()},{onConflict:"id"}).select("updated_at").single();
-    if(error) throw error;
-    res.json({ok:true,updatedAt:data.updated_at});
+    const {data:current,error:readError}=await supabase.from("primoris_private_data").select("payload,revision").eq("id","primary").maybeSingle();
+    if(readError) throw readError;
+    if(!current){
+      if(baseRevision!==0) return res.status(409).json({error:"sync_conflict",details:"A nuvem mudou. Atualize para sincronizar novamente.",revision:0});
+      const {data:created,error:createError}=await supabase.from("primoris_private_data").insert({id:"primary",payload,revision:1,updated_at:new Date().toISOString()}).select("revision,updated_at").single();
+      if(createError){
+        if(createError.code==="23505") return res.status(409).json({error:"sync_conflict",details:"Outro dispositivo iniciou a sincronização. Atualize novamente."});
+        throw createError;
+      }
+      return res.json({ok:true,revision:Number(created.revision),updatedAt:created.updated_at});
+    }
+    const currentRevision=Number(current.revision||1);
+    if(currentRevision!==baseRevision) return res.status(409).json({error:"sync_conflict",details:"A nuvem recebeu outra alteração. Atualize para mesclar a versão mais recente.",revision:currentRevision});
+    const stableJson=value=>{
+      if(Array.isArray(value)) return "["+value.map(stableJson).join(",")+"]";
+      if(value&&typeof value==="object") return "{"+Object.keys(value).sort().map(key=>JSON.stringify(key)+":"+stableJson(value[key])).join(",")+"}";
+      return JSON.stringify(value);
+    };
+    const comparablePayload=value=>{
+      if(!value||typeof value!=="object"||Array.isArray(value)) return stableJson(value);
+      const copy={...value};
+      delete copy.updatedAt;
+      return stableJson(copy);
+    };
+    if(comparablePayload(current.payload)===comparablePayload(payload)){
+      return res.json({ok:true,unchanged:true,revision:currentRevision,updatedAt:current.updated_at||null});
+    }
+    const {error:backupError}=await supabase.from("primoris_private_backups").insert({
+      payload:current.payload,
+      revision:currentRevision,
+      reason:"before_sync"
+    });
+    if(backupError) throw backupError;
+    try{
+      const {data:oldBackups}=await supabase.from("primoris_private_backups").select("id").order("created_at",{ascending:false}).range(50,500);
+      const oldIds=(oldBackups||[]).map(row=>row.id).filter(Boolean);
+      if(oldIds.length) await supabase.from("primoris_private_backups").delete().in("id",oldIds);
+    }catch(cleanupError){console.warn("PRIMORIS backup retention:",cleanupError.message);}
+    const {data:updated,error:updateError}=await supabase.from("primoris_private_data")
+      .update({payload,revision:currentRevision+1,updated_at:new Date().toISOString()})
+      .eq("id","primary").eq("revision",currentRevision)
+      .select("revision,updated_at").maybeSingle();
+    if(updateError) throw updateError;
+    if(!updated) return res.status(409).json({error:"sync_conflict",details:"A nuvem mudou durante a gravação. Nenhum dado foi sobrescrito.",revision:currentRevision});
+    res.json({ok:true,revision:Number(updated.revision),updatedAt:updated.updated_at});
   }catch(e){
     console.error("PRIMORIS private data write:",e.message);
-    res.status(503).json({error:"private_storage_write_failed",details:"Não foi possível salvar a cópia segura na nuvem."});
+    res.status(503).json({error:"private_storage_write_failed",details:"Não foi possível salvar a cópia segura. Nenhum dado local foi apagado."});
   }
 });
 
