@@ -1359,6 +1359,111 @@ if(SUPABASE_URL && SUPABASE_SECRET_KEY){
   console.warn("SUPABASE_URL/SUPABASE_SECRET_KEY não configuradas. Chat Global usará apenas memória.");
 }
 
+
+// =====================================================
+// ÁREA PRIVADA DO PROPRIETÁRIO + SINCRONIZAÇÃO SEGURA
+// =====================================================
+const OWNER_PASSWORD = String(process.env.PRIMORIS_OWNER_PASSWORD || "");
+const OWNER_COOKIE = "primoris_owner";
+const OWNER_SESSION_MS = 12 * 60 * 60 * 1000;
+const ownerLoginAttempts = new Map();
+
+function ownerSigningKey(){
+  return crypto.createHmac("sha256", OWNER_PASSWORD).update(SESSION_SECRET).digest();
+}
+function ownerSignature(expiry){
+  return crypto.createHmac("sha256", ownerSigningKey()).update("primoris-owner:" + expiry).digest("base64url");
+}
+function ownerCookieValue(req){
+  return getCookie(req, OWNER_COOKIE);
+}
+function ownerSessionValid(req){
+  if(OWNER_PASSWORD.length < 16) return false;
+  const raw=String(ownerCookieValue(req)||"");
+  const parts=raw.split(".");
+  if(parts.length!==2 || !/^\d{10,}$/.test(parts[0])) return false;
+  const expiry=Number(parts[0]);
+  if(!Number.isFinite(expiry)||expiry<Date.now()) return false;
+  const expected=Buffer.from(ownerSignature(parts[0]));
+  const received=Buffer.from(parts[1]);
+  return expected.length===received.length && crypto.timingSafeEqual(expected,received);
+}
+function setOwnerCookie(res){
+  const expiry=String(Date.now()+OWNER_SESSION_MS);
+  const secure=process.env.NODE_ENV==="production" ? "; Secure" : "";
+  res.setHeader("Set-Cookie",OWNER_COOKIE+"="+encodeURIComponent(expiry+"."+ownerSignature(expiry))+"; Max-Age="+Math.floor(OWNER_SESSION_MS/1000)+"; Path=/; HttpOnly; SameSite=Strict"+secure);
+}
+function clearOwnerCookie(res){
+  const secure=process.env.NODE_ENV==="production" ? "; Secure" : "";
+  res.setHeader("Set-Cookie",OWNER_COOKIE+"=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict"+secure);
+}
+function ownerSameOrigin(req){
+  const origin=String(req.headers.origin||"");
+  if(!origin) return true;
+  try{return new URL(origin).host===String(req.headers.host||"");}catch{return false;}
+}
+function requireOwner(req,res,next){
+  if(!ownerSessionValid(req)) return res.status(401).json({error:"owner_auth_required",details:"Entre na área privada do PRIMORIS."});
+  next();
+}
+app.get("/api/owner/status",(req,res)=>{
+  res.set("Cache-Control","no-store");
+  res.json({configured:OWNER_PASSWORD.length>=16,authenticated:ownerSessionValid(req)});
+});
+app.post("/api/owner/login",(req,res)=>{
+  if(!ownerSameOrigin(req)) return res.status(403).json({error:"origin_rejected"});
+  if(OWNER_PASSWORD.length<16) return res.status(503).json({error:"owner_password_not_configured",details:"Configure PRIMORIS_OWNER_PASSWORD no Render com pelo menos 16 caracteres."});
+  const ip=String(req.ip||req.socket.remoteAddress||"unknown");
+  const now=Date.now();
+  const attempts=(ownerLoginAttempts.get(ip)||[]).filter(t=>now-t<15*60*1000);
+  if(attempts.length>=5) return res.status(429).json({error:"owner_login_limited",details:"Muitas tentativas. Aguarde 15 minutos."});
+  const supplied=String(req.body?.password||"");
+  const expectedHash=crypto.createHash("sha256").update(OWNER_PASSWORD).digest();
+  const suppliedHash=crypto.createHash("sha256").update(supplied).digest();
+  if(supplied.length!==OWNER_PASSWORD.length || !crypto.timingSafeEqual(expectedHash,suppliedHash)){
+    attempts.push(now);ownerLoginAttempts.set(ip,attempts);
+    return res.status(401).json({error:"owner_invalid_password",details:"Senha incorreta."});
+  }
+  ownerLoginAttempts.delete(ip);
+  setOwnerCookie(res);
+  res.set("Cache-Control","no-store");
+  res.json({ok:true,authenticated:true,expiresIn:OWNER_SESSION_MS});
+});
+app.post("/api/owner/logout",requireOwner,(req,res)=>{
+  if(!ownerSameOrigin(req)) return res.status(403).json({error:"origin_rejected"});
+  clearOwnerCookie(res);
+  res.json({ok:true});
+});
+app.get("/api/owner/data",requireOwner,async(req,res)=>{
+  res.set("Cache-Control","no-store");
+  if(!supabase) return res.status(503).json({error:"private_storage_unavailable",details:"O armazenamento seguro não está conectado."});
+  try{
+    const {data,error}=await supabase.from("primoris_private_data").select("payload,updated_at").eq("id","primary").maybeSingle();
+    if(error) throw error;
+    res.json({ok:true,exists:!!data,payload:data?.payload||null,updatedAt:data?.updated_at||null});
+  }catch(e){
+    console.error("PRIMORIS private data read:",e.message);
+    res.status(503).json({error:"private_storage_read_failed",details:"A tabela privada ainda não está pronta ou o banco não respondeu."});
+  }
+});
+app.put("/api/owner/data",requireOwner,async(req,res)=>{
+  if(!ownerSameOrigin(req)) return res.status(403).json({error:"origin_rejected"});
+  if(!supabase) return res.status(503).json({error:"private_storage_unavailable",details:"O armazenamento seguro não está conectado."});
+  const payload=req.body?.payload;
+  if(!payload || typeof payload!=="object" || Array.isArray(payload) || !payload.primoris || typeof payload.primoris!=="object" || !payload.finances || typeof payload.finances!=="object"){
+    return res.status(400).json({error:"private_payload_invalid"});
+  }
+  if(Buffer.byteLength(JSON.stringify(payload),"utf8")>8*1024*1024) return res.status(413).json({error:"private_payload_too_large"});
+  try{
+    const {data,error}=await supabase.from("primoris_private_data").upsert({id:"primary",payload,updated_at:new Date().toISOString()},{onConflict:"id"}).select("updated_at").single();
+    if(error) throw error;
+    res.json({ok:true,updatedAt:data.updated_at});
+  }catch(e){
+    console.error("PRIMORIS private data write:",e.message);
+    res.status(503).json({error:"private_storage_write_failed",details:"Não foi possível salvar a cópia segura na nuvem."});
+  }
+});
+
 const globalChatMemory = [];
 
 function cleanGlobalChatText(value,max=500){
