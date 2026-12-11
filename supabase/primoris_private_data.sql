@@ -14,3 +14,27 @@ grant select, insert, update, delete on table public.primoris_private_data to se
 
 comment on table public.primoris_private_data is
   'Dados privados do PRIMORIS. Acesso exclusivo pelo backend autenticado do proprietário.';
+
+-- Controle otimista de concorrência: impede um dispositivo de sobrescrever
+-- uma versão mais recente gravada por outro dispositivo.
+alter table public.primoris_private_data
+  add column if not exists revision bigint not null default 1;
+
+-- Histórico de snapshots: cada atualização preserva a versão anterior.
+create table if not exists public.primoris_private_backups (
+  id uuid primary key default gen_random_uuid(),
+  payload jsonb not null,
+  revision bigint not null,
+  reason text not null default 'before_sync',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists primoris_private_backups_created_at_idx
+  on public.primoris_private_backups (created_at desc);
+
+alter table public.primoris_private_backups enable row level security;
+revoke all on table public.primoris_private_backups from anon, authenticated;
+grant select, insert, delete on table public.primoris_private_backups to service_role;
+
+comment on table public.primoris_private_backups is
+  'Snapshots anteriores dos dados privados do PRIMORIS para recuperação.';
