@@ -1523,6 +1523,11 @@ app.put("/api/owner/data",requireOwner,async(req,res)=>{
       reason:"before_sync"
     });
     if(backupError) throw backupError;
+    try{
+      const {data:oldBackups}=await supabase.from("primoris_private_backups").select("id").order("created_at",{ascending:false}).range(50,500);
+      const oldIds=(oldBackups||[]).map(row=>row.id).filter(Boolean);
+      if(oldIds.length) await supabase.from("primoris_private_backups").delete().in("id",oldIds);
+    }catch(cleanupError){console.warn("PRIMORIS backup retention:",cleanupError.message);}
     const {data:updated,error:updateError}=await supabase.from("primoris_private_data")
       .update({payload,revision:currentRevision+1,updated_at:new Date().toISOString()})
       .eq("id","primary").eq("revision",currentRevision)
