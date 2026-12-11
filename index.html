@@ -4086,12 +4086,22 @@ document.addEventListener('DOMContentLoaded',function(){
 </style>
 
 <script id="primoris-wake-word-js">
-/* Palavra de ativação: funciona enquanto esta página estiver aberta e em primeiro plano. */
+/* Ativação por voz: requer permissão de microfone e página em primeiro plano. */
 let primorisWakeEnabled=false;
 let primorisWakeMode='wake';
 let primorisWakeTriggered=false;
 let primorisWakeRestartTimer=null;
 let primorisWakePermissionRequested=false;
+let primorisWakeCommandStartedAt=0;
+
+function primorisWakeStatus(message){
+  const status=document.getElementById('voiceStatus');
+  if(status) status.textContent=message;
+  const title=document.getElementById('primorisSpeakingStatusTitle');
+  const detail=document.getElementById('primorisSpeakingStatusDetail');
+  if(title) title.textContent=message.toUpperCase();
+  if(detail) detail.textContent='COMANDO DE VOZ';
+}
 
 function primorisStartWakeRecognition(){
   if(!primorisWakeEnabled || document.visibilityState==='hidden' || !voiceSupported()) return;
@@ -4103,61 +4113,41 @@ function primorisStartWakeRecognition(){
   voiceFinalText='';
   voiceManualStop=false;
   try{voiceRecognition.start();}
-  catch(e){
-    console.warn('PRIMORIS wake word:',e);
-    primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,1400);
+  catch(error){
+    console.warn('PRIMORIS: não foi possível iniciar o reconhecimento.',error);
+    primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,1200);
   }
 }
 
-function primorisEnableWakeWord(){
-  if(primorisWakePermissionRequested || primorisWakeEnabled) return;
-  primorisWakePermissionRequested=true;
-  if(!voiceSupported()){
-    const status=document.getElementById('voiceStatus');
-    if(status)status.textContent='Reconhecimento automático indisponível neste navegador.';
-    return;
-  }
-  if(!navigator.mediaDevices?.getUserMedia){
-    const status=document.getElementById('voiceStatus');
-    if(status)status.textContent='Permita o microfone no navegador para usar “Primoris”.';
-    return;
-  }
-  navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
-    stream.getTracks().forEach(track=>track.stop());
-    primorisWakeEnabled=true;
-    const status=document.getElementById('voiceStatus');
-    if(status)status.textContent='Diga “Primoris” para começar a falar.';
-    primorisStartWakeRecognition();
-  }).catch(error=>{
-    console.warn('Permissão do microfone:',error);
-    const status=document.getElementById('voiceStatus');
-    if(status)status.textContent='Microfone bloqueado. Autorize o acesso nas permissões do site.';
-  });
-}
-
-if(voiceRecognition){
-  voiceRecognition.onresult=e=>{
-    let final='',interim='';
-    for(let i=e.resultIndex;i<e.results.length;i++){
-      const part=e.results[i][0]?.transcript||'';
-      if(e.results[i].isFinal) final+=part;
-      else interim+=part;
+function primorisBindWakeRecognition(){
+  if(!voiceRecognition && !initVoiceRecognition()) return false;
+  voiceRecognition.onresult=event=>{
+    let finalText='',interimText='';
+    for(let i=event.resultIndex;i<event.results.length;i++){
+      const transcript=event.results[i][0]?.transcript||'';
+      if(event.results[i].isFinal) finalText+=' '+transcript;
+      else interimText+=' '+transcript;
     }
+    const heard=(finalText+' '+interimText).toLocaleLowerCase('pt-BR')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+      .replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+
     if(primorisWakeMode==='wake'){
-      if(/\bprimoris\b/i.test(final+' '+interim)){
+      if(/\bprimor(?:is|iz|es)\b|\bprimor\s+is\b/.test(heard)){
         primorisWakeTriggered=true;
         primorisWakeMode='command';
+        primorisWakeCommandStartedAt=Date.now();
         voiceFinalText='';
-        const status=document.getElementById('voiceStatus');
-        if(status)status.textContent='Estou ouvindo. Pode falar.';
+        primorisWakeStatus('Estou ouvindo. Pode falar.');
         try{voiceRecognition.stop()}catch(error){}
       }
       return;
     }
-    if(final.trim()) voiceFinalText=(voiceFinalText+' '+final).trim();
+
+    if(finalText.trim()) voiceFinalText=(voiceFinalText+' '+finalText).trim();
     const input=document.getElementById('chatInput');
-    if(input) input.value=(voiceFinalText+' '+interim).trim();
-    if(final.trim()){
+    if(input) input.value=(voiceFinalText+' '+interimText).trim();
+    if(finalText.trim()){
       clearTimeout(voiceStopTimer);
       try{voiceRecognition.stop()}catch(error){}
     }
@@ -4174,8 +4164,13 @@ if(voiceRecognition){
       primorisWakeRestartTimer=setTimeout(()=>{
         if(!primorisWakeEnabled || document.visibilityState==='hidden') return;
         voiceFinalText='';
-        try{voiceRecognition.start()}catch(error){primorisWakeMode='wake';primorisStartWakeRecognition()}
-      },350);
+        try{voiceRecognition.start();}
+        catch(error){
+          console.warn('PRIMORIS: falha ao iniciar captura do comando.',error);
+          primorisWakeMode='wake';
+          primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,900);
+        }
+      },500);
       return;
     }
 
@@ -4186,37 +4181,70 @@ if(voiceRecognition){
         const form=document.getElementById('chatForm');
         if(input) input.value=spoken;
         if(form) form.requestSubmit();
+        primorisWakeStatus('Pedido enviado. Pode chamar novamente.');
+      }else{
+        primorisWakeStatus('Não ouvi o pedido. Diga Primoris novamente.');
       }
       primorisWakeMode='wake';
       voiceFinalText='';
-      const status=document.getElementById('voiceStatus');
-      if(status)status.textContent='Diga “Primoris” para falar novamente.';
     }
-    primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,900);
+    primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,1000);
   };
 
-  voiceRecognition.onerror=e=>{
-    console.warn('Reconhecimento automático:',e.error);
+  voiceRecognition.onerror=event=>{
+    console.warn('PRIMORIS reconhecimento automático:',event.error);
     voiceListening=false;
     updateVoiceUI();
-    if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+    if(event.error==='not-allowed'||event.error==='service-not-allowed'){
       primorisWakeEnabled=false;
-      const status=document.getElementById('voiceStatus');
-      if(status)status.textContent='Microfone sem permissão. Autorize o acesso nas configurações do site.';
+      primorisWakeStatus('Microfone bloqueado. Autorize o microfone nas permissões do site.');
+    }else if(event.error==='audio-capture'){
+      primorisWakeStatus('Não foi possível acessar o microfone.');
+      primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,1800);
+    }else if(event.error!=='no-speech'&&event.error!=='aborted'){
+      primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,1300);
     }
   };
+  return true;
+}
+
+function primorisEnableWakeWord(){
+  if(primorisWakePermissionRequested || primorisWakeEnabled) return;
+  primorisWakePermissionRequested=true;
+  if(!voiceSupported()){
+    primorisWakeStatus('Reconhecimento automático não disponível neste navegador.');
+    return;
+  }
+  if(!navigator.mediaDevices?.getUserMedia){
+    primorisWakeStatus('Este navegador não oferece acesso ao microfone necessário.');
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+    stream.getTracks().forEach(track=>track.stop());
+    if(!primorisBindWakeRecognition()){
+      primorisWakeStatus('Não foi possível preparar o reconhecimento de voz.');
+      return;
+    }
+    primorisWakeEnabled=true;
+    primorisWakeStatus('Diga Primoris para começar a falar.');
+    primorisStartWakeRecognition();
+  }).catch(error=>{
+    console.warn('PRIMORIS: permissão do microfone não concedida.',error);
+    primorisWakePermissionRequested=false;
+    primorisWakeStatus('Permita o microfone nas configurações do navegador e recarregue a página.');
+  });
 }
 
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     clearTimeout(primorisWakeRestartTimer);
-    if(voiceListening){try{voiceRecognition.stop()}catch(e){}}
+    if(voiceListening && voiceRecognition){try{voiceRecognition.stop()}catch(error){}}
   }else if(primorisWakeEnabled){
-    primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,500);
+    primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,600);
   }
 });
 window.addEventListener('pageshow',()=>{
-  if(primorisWakeEnabled) primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,500);
+  if(primorisWakeEnabled) primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,600);
 });
 if(document.readyState==='loading'){
   document.addEventListener('DOMContentLoaded',primorisEnableWakeWord,{once:true});
