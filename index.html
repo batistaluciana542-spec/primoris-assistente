@@ -2466,13 +2466,15 @@ async function applyAIAction(a){
     const lower=String(resultText||"").toLocaleLowerCase("pt-BR");
     const blocked=/não excluí|não apaguei|não removi|cancelad|não consegui identificar|não encontrei|mais de uma|preciso de|qual .* devo/i.test(lower);
     if(typeof window.recordPrimorisAutonomyAction==="function"){
-      await window.recordPrimorisAutonomyAction({
-        eventType:"action",status:blocked?"blocked":"completed",
-        title:"Execução: "+String(a&&a.type||"ação").slice(0,100),
-        inputText:JSON.stringify(a||{}),outputText:resultText,
-        generatedCode:String(a&&(a.generatedCode||a.code)||""),
-        resultJson:{action:a||null,result:outcome},durationMs:Date.now()-started
-      });
+      try{
+        await window.recordPrimorisAutonomyAction({
+          eventType:"action",status:blocked?"blocked":"completed",
+          title:"Execução: "+String(a&&a.type||"ação").slice(0,100),
+          inputText:JSON.stringify(a||{}),outputText:resultText,
+          generatedCode:String(a&&(a.generatedCode||a.code)||""),
+          resultJson:{action:a||null,result:outcome},durationMs:Date.now()-started
+        });
+      }catch(logError){console.warn("PRIMORIS audit write:",logError)}
     }
     return outcome;
   }catch(error){
