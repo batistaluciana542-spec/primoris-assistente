@@ -4742,7 +4742,7 @@ if(document.readyState==='loading'){
   const CYCLE_INTERVAL=60*60*1000;
   let busy=false,cycleTimer=null,localTimer=null;
   async function runCycle(force){
-    if(busy||!window.ownerAuthenticated||!window.ownerCloudReady||document.visibilityState!=='visible')return;
+    if(busy||!ownerAuthenticated||!ownerCloudReady||document.visibilityState!=='visible')return;
     let last=0;try{last=Number(localStorage.getItem(LAST_KEY)||0)}catch(_){}
     if(!force&&Date.now()-last<CYCLE_INTERVAL)return;
     busy=true;
@@ -4777,7 +4777,7 @@ if(document.readyState==='loading'){
     runCycle(false);
     cycleTimer=setInterval(()=>runCycle(false),15*60*1000);
     localTimer=setInterval(()=>{
-      if(document.visibilityState==='visible'&&window.ownerAuthenticated&&typeof checkSmartNotifications==='function')checkSmartNotifications();
+      if(document.visibilityState==='visible'&&ownerAuthenticated&&typeof checkSmartNotifications==='function')checkSmartNotifications();
     },5*60*1000);
   }
   window.runPrimorisAutonomyCycle=()=>runCycle(true);
@@ -4790,7 +4790,7 @@ if(document.readyState==='loading'){
     };
   }
   document.addEventListener('visibilitychange',()=>{
-    if(document.visibilityState==='visible'&&window.ownerAuthenticated)runCycle(false);
+    if(document.visibilityState==='visible'&&ownerAuthenticated)runCycle(false);
   });
 })();
 </script>
