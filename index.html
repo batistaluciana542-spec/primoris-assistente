@@ -1738,7 +1738,23 @@ function mergeOwnerRecords(remoteList,localList,baselineList){
   else if(r)merged.push(r);
   else if(l)merged.push(l);
  }
- const anonymous=[...remote.filter(x=>!x||x.id==null),...local.filter(x=>!x||x.id==null)];
+ // Registros antigos sem ID: união por multiplicidade, nunca concatenação.
+ // Isso impede que a mesma lista seja duplicada em toda sincronização.
+ const remoteCounts=new Map(),localCounts=new Map(),values=new Map();
+ const countAnonymous=(list,counts)=>{
+  for(const item of list.filter(x=>!x||x.id==null)){
+   const key=ownerStableStringify(item);
+   counts.set(key,(counts.get(key)||0)+1);
+   if(!values.has(key))values.set(key,item);
+  }
+ };
+ countAnonymous(remote,remoteCounts);
+ countAnonymous(local,localCounts);
+ const anonymous=[];
+ for(const key of new Set([...remoteCounts.keys(),...localCounts.keys()])){
+  const copies=Math.max(remoteCounts.get(key)||0,localCounts.get(key)||0);
+  for(let i=0;i<copies;i++)anonymous.push(values.get(key));
+ }
  return merged.concat(anonymous);
 }
 function mergeOwnerPayload(remote){
@@ -2197,7 +2213,7 @@ function deleteOpportunity(index){
   toast('Oportunidade excluída');
 }
 
-$('studyForm').onsubmit=e=>{e.preventDefault();data.studies.push({title:$('studyTitle').value,kind:$('studyKind').value,minutes:Number($('studyTime').value)||0,grade:$('studyGrade').value||null,notes:$('studyNotes').value,date:$('studyDate').value||new Date().toISOString().slice(0,10),createdAt:new Date().toISOString()});save();e.target.reset();render();toast('Estudo registrado')};
+$('studyForm').onsubmit=e=>{e.preventDefault();data.studies.push({id:window.crypto?.randomUUID?crypto.randomUUID():'study-'+Date.now()+'-'+Math.random().toString(16).slice(2),title:$('studyTitle').value,kind:$('studyKind').value,minutes:Number($('studyTime').value)||0,grade:$('studyGrade').value||null,notes:$('studyNotes').value,date:$('studyDate').value||new Date().toISOString().slice(0,10),createdAt:new Date().toISOString()});save();e.target.reset();render();toast('Estudo registrado')};
 $('oppForm').onsubmit=e=>{e.preventDefault();data.opportunities.push({title:$('oppTitle').value,link:$('oppLink').value,notes:$('oppNotes').value,date:new Date().toISOString()});save();e.target.reset();render();toast('Oportunidade salva')};
 $('gmailDraftForm')?.addEventListener('submit',createGmailDraft);
 
@@ -3216,7 +3232,7 @@ async function handleNaturalAction(q){
    title=title.trim()||'Nova oportunidade';data.opportunities.push({id:crypto.randomUUID(),title,link:'',notes:q,date:new Date().toISOString(),source:'assistant'});save();render();showPage('opportunities');return `Oportunidade “${title}” salva na área Oportunidades.`;
  }
 if((m=t.match(/(?:lembra|anota|registre|registra|salva|guarda)(?:\s+que)?\s+(.+)/i))&&/(prefiro|gosto|não gosto|nao gosto|sou|tenho|estudo|rotina|importante)/i.test(m[1])&&!/estudei\s+.+\s+por\s+\d+\s+minutos?/.test(m[1])){normalizeMemories();data.memories.push({id:crypto.randomUUID(),text:m[1].replace(/[.!?]+$/,''),category:/estud/i.test(m[1])?'Estudos':/rotina|amanh|todo dia/i.test(m[1])?'Rotina':/prefiro|gosto/i.test(m[1])?'Preferências':'Observações',createdAt:new Date().toISOString()});save();renderMemories();return'Memória registrada e será enviada no contexto das próximas conversas.'}
-if((m=t.match(/(?:registra|anota|registre)\s+que\s+estudei\s+(.+?)\s+por\s+(\d+)\s+minutos?/i))){const blocked=requireSkill('study');if(blocked)return blocked;data.studies.push({title:m[1],minutes:Number(m[2]),notes:'Registrado pelo assistente',date:new Date().toISOString()});save();render();return`Estudo de ${m[1]} registrado por ${m[2]} minutos.`}
+if((m=t.match(/(?:registra|anota|registre)\s+que\s+estudei\s+(.+?)\s+por\s+(\d+)\s+minutos?/i))){const blocked=requireSkill('study');if(blocked)return blocked;data.studies.push({id:window.crypto?.randomUUID?crypto.randomUUID():'study-'+Date.now()+'-'+Math.random().toString(16).slice(2),title:m[1],minutes:Number(m[2]),notes:'Registrado pelo assistente',date:new Date().toISOString()});save();render();return`Estudo de ${m[1]} registrado por ${m[2]} minutos.`}
 if(/quanto.*(posso gastar|tenho|devo)|saldo/.test(t)){let f=loadFinanceData();return`Saldo: ${moneyBR(financeBalance(f))}; gastos: ${moneyBR(monthlySpent(f))}; dívidas: ${moneyBR(financeDebt(f))}; disponível estimado: ${moneyBR(Math.max(0,financeBalance(f)-financeDebt(f)-(f.transactions.length?0:f.legacy.gastei)))}.`}
 if(/o que eu tenho hoje|compromissos de hoje|agenda de hoje/.test(t)){let d=new Date().toDateString(),xs=data.events.filter(x=>new Date(x.date).toDateString()===d);return xs.length?xs.map(x=>`${x.title} às ${new Date(x.date).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`).join('; '):'Você não tem eventos registrados para hoje.'}
 if(/amanh[ãa]/.test(t)&&/(agenda|compromisso|evento|o que tenho|mostra)/.test(t)){let d=new Date();d.setDate(d.getDate()+1);let xs=data.events.filter(x=>new Date(x.date).toDateString()===d.toDateString());return xs.length?xs.map(x=>`${x.title} às ${new Date(x.date).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`).join('; '):'Não há eventos registrados para amanhã.'}
