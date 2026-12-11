@@ -1127,7 +1127,7 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
       </div>
       <div class="ai-top-actions">
         <button class="ai-icon-btn" type="button" onclick="showPage('image-lab')" title="Adicionar foto">⌁</button>
-        <button class="ai-voice-btn" type="button" onclick="togglePrimorisVoiceMode()"><span>●</span> Modo voz</button>
+        
         <button class="ai-clear-btn" type="button" onclick="clearChat()">Limpar</button>
       </div>
     </div>
@@ -4045,6 +4045,147 @@ document.addEventListener('DOMContentLoaded',function(){
   window.addEventListener('beforeunload',()=>{if(globalChatSource)globalChatSource.close();});
 })();
 </script>
+
+<script id="primoris-wake-word-js">
+/* Palavra de ativação: funciona enquanto esta página estiver aberta e em primeiro plano. */
+let primorisWakeEnabled=false;
+let primorisWakeMode='wake';
+let primorisWakeTriggered=false;
+let primorisWakeRestartTimer=null;
+let primorisWakePermissionRequested=false;
+
+function primorisStartWakeRecognition(){
+  if(!primorisWakeEnabled || document.visibilityState==='hidden' || !voiceSupported()) return;
+  if(!voiceRecognition && !initVoiceRecognition()) return;
+  if(voiceListening) return;
+  clearTimeout(primorisWakeRestartTimer);
+  primorisWakeMode='wake';
+  primorisWakeTriggered=false;
+  voiceFinalText='';
+  voiceManualStop=false;
+  try{voiceRecognition.start();}
+  catch(e){
+    console.warn('PRIMORIS wake word:',e);
+    primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,1400);
+  }
+}
+
+function primorisEnableWakeWord(){
+  if(primorisWakePermissionRequested || primorisWakeEnabled) return;
+  primorisWakePermissionRequested=true;
+  if(!voiceSupported()){
+    const status=document.getElementById('voiceStatus');
+    if(status)status.textContent='Reconhecimento automático indisponível neste navegador.';
+    return;
+  }
+  if(!navigator.mediaDevices?.getUserMedia){
+    const status=document.getElementById('voiceStatus');
+    if(status)status.textContent='Permita o microfone no navegador para usar “Primoris”.';
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+    stream.getTracks().forEach(track=>track.stop());
+    primorisWakeEnabled=true;
+    const status=document.getElementById('voiceStatus');
+    if(status)status.textContent='Diga “Primoris” para começar a falar.';
+    primorisStartWakeRecognition();
+  }).catch(error=>{
+    console.warn('Permissão do microfone:',error);
+    const status=document.getElementById('voiceStatus');
+    if(status)status.textContent='Microfone bloqueado. Autorize o acesso nas permissões do site.';
+  });
+}
+
+if(voiceRecognition){
+  voiceRecognition.onresult=e=>{
+    let final='',interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const part=e.results[i][0]?.transcript||'';
+      if(e.results[i].isFinal) final+=part;
+      else interim+=part;
+    }
+    if(primorisWakeMode==='wake'){
+      if(/\bprimoris\b/i.test(final+' '+interim)){
+        primorisWakeTriggered=true;
+        primorisWakeMode='command';
+        voiceFinalText='';
+        const status=document.getElementById('voiceStatus');
+        if(status)status.textContent='Estou ouvindo. Pode falar.';
+        try{voiceRecognition.stop()}catch(error){}
+      }
+      return;
+    }
+    if(final.trim()) voiceFinalText=(voiceFinalText+' '+final).trim();
+    const input=document.getElementById('chatInput');
+    if(input) input.value=(voiceFinalText+' '+interim).trim();
+    if(final.trim()){
+      clearTimeout(voiceStopTimer);
+      try{voiceRecognition.stop()}catch(error){}
+    }
+  };
+
+  voiceRecognition.onend=()=>{
+    voiceListening=false;
+    updateVoiceUI();
+    if(!primorisWakeEnabled || document.visibilityState==='hidden') return;
+
+    if(primorisWakeTriggered){
+      primorisWakeTriggered=false;
+      primorisWakeMode='command';
+      primorisWakeRestartTimer=setTimeout(()=>{
+        if(!primorisWakeEnabled || document.visibilityState==='hidden') return;
+        voiceFinalText='';
+        try{voiceRecognition.start()}catch(error){primorisWakeMode='wake';primorisStartWakeRecognition()}
+      },350);
+      return;
+    }
+
+    if(primorisWakeMode==='command'){
+      const spoken=voiceFinalText.trim();
+      if(spoken){
+        const input=document.getElementById('chatInput');
+        const form=document.getElementById('chatForm');
+        if(input) input.value=spoken;
+        if(form) form.requestSubmit();
+      }
+      primorisWakeMode='wake';
+      voiceFinalText='';
+      const status=document.getElementById('voiceStatus');
+      if(status)status.textContent='Diga “Primoris” para falar novamente.';
+    }
+    primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,900);
+  };
+
+  voiceRecognition.onerror=e=>{
+    console.warn('Reconhecimento automático:',e.error);
+    voiceListening=false;
+    updateVoiceUI();
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+      primorisWakeEnabled=false;
+      const status=document.getElementById('voiceStatus');
+      if(status)status.textContent='Microfone sem permissão. Autorize o acesso nas configurações do site.';
+    }
+  };
+}
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){
+    clearTimeout(primorisWakeRestartTimer);
+    if(voiceListening){try{voiceRecognition.stop()}catch(e){}}
+  }else if(primorisWakeEnabled){
+    primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,500);
+  }
+});
+window.addEventListener('pageshow',()=>{
+  if(primorisWakeEnabled) primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,500);
+});
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',primorisEnableWakeWord,{once:true});
+}else{
+  primorisEnableWakeWord();
+}
+</script>
+
 </body>
 </html>
 
