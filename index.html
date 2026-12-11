@@ -1764,8 +1764,13 @@ function mergeOwnerPayload(remote){
  try{baseline=JSON.parse(localStorage.getItem(OWNER_BASELINE_KEY)||'null')}catch{}
  const basePrimoris=baseline?.primoris||{};
  const merged={...cloud,...local};
+ // Se a nuvem já foi zerada e o aparelho ainda guarda milhares de estudos antigos,
+ // trata a limpeza confirmada como autoritativa. Evita reprocessar e reenviar o payload legado.
+ const localStudies=Array.isArray(local.studies)?local.studies:[];
+ const cloudStudies=Array.isArray(cloud.studies)?cloud.studies:null;
+ const clearStaleLocalStudies=!!(cloudStudies&&cloudStudies.length===0&&localStudies.length>5000);
  for(const key of ['tasks','events','studies','opportunities','memories','reminders','notifications']){
-  merged[key]=mergeOwnerRecords(cloud[key],local[key],basePrimoris[key]);
+  merged[key]=key==='studies'&&clearStaleLocalStudies?[]:mergeOwnerRecords(cloud[key],local[key],basePrimoris[key]);
  }
  merged.profile={...(cloud.profile||{}),...(local.profile||{})};
  const baseMemory=String(basePrimoris.memory||''),localMemory=String(local.memory||''),cloudMemory=String(cloud.memory||'');
@@ -1788,7 +1793,7 @@ async function syncPrimorisOwnerData(){
  if(!ownerAuthenticated||ownerSyncBusy)return false;
  ownerSyncBusy=true;
  try{
-  try{const fallback=await primorisReadRecord('owner_payload');if(fallback?.primoris&&fallback?.savedAt){data=fallback.primoris;if(fallback.finances)primorisFinanceMemory=fallback.finances;render()}}catch(storageReadError){console.warn('PRIMORIS IndexedDB indisponível:',storageReadError)}
+  try{const fallback=await primorisReadRecord('owner_payload');if(fallback?.primoris&&fallback?.savedAt){data=fallback.primoris;if(fallback.finances)primorisFinanceMemory=fallback.finances}}catch(storageReadError){console.warn('PRIMORIS IndexedDB indisponível:',storageReadError)}
   const read=await fetch('/api/owner/data',{cache:'no-store',credentials:'same-origin'});
   const current=await read.json().catch(()=>({}));
   if(!read.ok)throw new Error(current.details||'Armazenamento seguro indisponível.');
@@ -1814,7 +1819,9 @@ async function syncPrimorisOwnerData(){
   }
   if(!write.ok)throw new Error(result.details||'Não foi possível sincronizar os dados.');
   ownerRevision=Number(result.revision||baseRevision+1);
-  localStorage.setItem(OWNER_BASELINE_KEY,JSON.stringify(ownerLocalPayload()));
+  const cleanSnapshot={primoris:data,finances:payload.finances,savedAt:new Date().toISOString()};
+  try{await primorisStoreRecord('owner_payload',cleanSnapshot)}catch(storageWriteError){console.warn('PRIMORIS: não foi possível atualizar o snapshot local alternativo.',storageWriteError)}
+  try{localStorage.setItem(OWNER_BASELINE_KEY,JSON.stringify(ownerLocalPayload()))}catch(baselineError){console.warn('PRIMORIS: baseline local indisponível.',baselineError)}
   ownerCloudReady=true;
   ownerStatus('Dados sincronizados. Versão '+ownerRevision+'.',false);
   return true;
