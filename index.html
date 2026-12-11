@@ -2070,7 +2070,7 @@ function render(){
 let taskEditId=null;
 function renderTaskMarkup(t){
   const priority=t.priority||'media',due=t.dueDate?`Prazo: ${escapeHtml(t.dueDate)}${t.dueTime?' às '+escapeHtml(t.dueTime):''}`:'Sem prazo definido';
-  return `<div class="item"><div><b style="${t.done?'text-decoration:line-through;opacity:.6':''}">${escapeHtml(t.title||'Tarefa')}</b><div class="event-meta">${due} · <span class="priority-${priority==='alta'?'high':priority==='baixa'?'low':'medium'}">Prioridade ${escapeHtml(priority)}</span></div></div><div class="item-actions"><button class="btn" onclick="toggleTaskById('${escapeHtml(t.id)}')">${t.done?'Reabrir':'Concluir'}</button><button class="btn" onclick="editTask('${escapeHtml(t.id)}')">Editar</button><button class="btn danger" onclick="deleteTaskById('${escapeHtml(t.id)}')">Excluir</button></div></div>`;
+  return `<div class="item"><div><b style="${t.done?'text-decoration:line-through;opacity:.6':''}">${escapeHtml(t.title||'Tarefa')}</b><div class="event-meta">${due} · <span class="priority-${priority==='alta'?'high':priority==='baixa'?'low':'medium'}">Prioridade ${escapeHtml(priority)}</span></div></div><div class="item-actions"><button type="button" class="btn" data-task-action="toggle" data-task-id="${escapeHtml(t.id)}">${t.done?'Reabrir':'Concluir'}</button><button type="button" class="btn" data-task-action="edit" data-task-id="${escapeHtml(t.id)}">Editar</button><button type="button" class="btn danger" data-task-action="delete" data-task-id="${escapeHtml(t.id)}">Excluir</button></div></div>`;
 }
 function renderTasks(){
   const box=$('taskList');if(!box)return;const tasks=(data.tasks||[]).filter(x=>!x.done).slice(0,8);
@@ -4580,6 +4580,79 @@ if(document.readyState==='loading'){
 }else{
   primorisEnableWakeWord();
 }
+</script>
+
+
+<script id="primoris-task-manager-rescue">
+(function(){
+  let editingId=null;
+  function el(id){return document.getElementById(id)}
+  function refresh(){
+    if(typeof renderTasksManager==='function')renderTasksManager();
+    if(typeof renderTasks==='function')renderTasks();
+    if(typeof renderDashboard==='function')renderDashboard();
+  }
+  function persist(){
+    if(typeof save==='function')save();
+    else localStorage.setItem('primoris_cesar_v2',JSON.stringify(data));
+  }
+  function cancelEdit(){
+    editingId=null;
+    const form=el('taskForm');
+    if(form)form.reset();
+    if(el('taskFormTitle'))el('taskFormTitle').textContent='Nova tarefa';
+    if(el('taskCancel'))el('taskCancel').hidden=true;
+  }
+  document.addEventListener('click',function(event){
+    const cancel=event.target.closest('#taskCancel');
+    if(cancel){event.preventDefault();event.stopImmediatePropagation();cancelEdit();return}
+    const button=event.target.closest('[data-task-action]');
+    if(!button)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const id=button.getAttribute('data-task-id');
+    const task=(data.tasks||[]).find(item=>String(item.id)===String(id));
+    if(!task)return;
+    const action=button.getAttribute('data-task-action');
+    if(action==='toggle'){
+      task.done=!task.done;
+      persist();refresh();
+    }else if(action==='edit'){
+      editingId=task.id;
+      el('taskTitle').value=task.title||'';
+      el('taskDueDate').value=task.dueDate||'';
+      el('taskDueTime').value=task.dueTime||'';
+      el('taskPriority').value=task.priority||'media';
+      el('taskFormTitle').textContent='Editar tarefa';
+      el('taskCancel').hidden=false;
+      if(typeof showPage==='function')showPage('tasks');
+      el('taskTitle').focus();
+    }else if(action==='delete'){
+      if(!confirm('Excluir esta tarefa permanentemente?'))return;
+      data.tasks=(data.tasks||[]).filter(item=>String(item.id)!==String(id));
+      persist();refresh();
+    }
+  },true);
+  document.addEventListener('submit',function(event){
+    if(!event.target||event.target.id!=='taskForm')return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const title=String(el('taskTitle').value||'').trim();
+    if(!title){el('taskTitle').focus();return}
+    const tasks=Array.isArray(data.tasks)?data.tasks:(data.tasks=[]);
+    const old=tasks.find(item=>String(item.id)===String(editingId));
+    const task={...(old||{}),id:editingId||crypto.randomUUID(),title,
+      dueDate:el('taskDueDate').value||null,
+      dueTime:el('taskDueTime').value||null,
+      priority:el('taskPriority').value||'media',
+      done:old?!!old.done:false,
+      source:old?.source||'interface'};
+    if(editingId){
+      const index=tasks.findIndex(item=>String(item.id)===String(editingId));
+      if(index>=0)tasks[index]=task;else tasks.push(task);
+    }else tasks.push(task);
+    persist();cancelEdit();refresh();
+    if(typeof toast==='function')toast('Tarefa salva');
+  },true);
+})();
 </script>
 
 </body>
