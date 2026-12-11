@@ -547,6 +547,17 @@ input:focus,textarea:focus,select:focus{border-color:rgba(97,231,255,.5);box-sha
 .ai-identity{display:flex;align-items:center;gap:15px;min-width:0}.ai-mark{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#171b2b,#0d101a);border:1px solid rgba(97,231,255,.2);box-shadow:0 8px 30px rgba(0,0,0,.2)}.ai-mark span{font-size:22px;color:#7eeaff;text-shadow:0 0 18px rgba(97,231,255,.7)}
 .ai-eyebrow{font:700 9px Orbitron;letter-spacing:2px;color:#6f7b97}.ai-topbar h2{margin:3px 0 2px;font-size:24px;letter-spacing:-.5px}.ai-topbar p{margin:0;color:#737e99;font-size:12px}
 .ai-top-actions{display:flex;align-items:center;gap:8px}.ai-icon-btn,.ai-voice-btn,.ai-clear-btn{height:38px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025);color:#cbd2e3;border-radius:11px;padding:0 12px;font-weight:700}.ai-icon-btn{width:38px;padding:0;font-size:20px}.ai-voice-btn span{font-size:9px;color:#65e7a9;margin-right:5px}.ai-voice-btn:hover,.ai-icon-btn:hover,.ai-clear-btn:hover{border-color:rgba(97,231,255,.3);background:rgba(97,231,255,.05)}
+/* Cartões dinâmicos da interface de CHAT (não aparecem no modo voz). */
+#page-assistant .primoris-chat-cards{position:relative;z-index:4;width:min(100%,900px);margin:0 auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:12px;padding:12px 8px 22px;pointer-events:auto}
+#page-assistant .primoris-chat-card{flex:1 1 210px;max-width:310px;min-width:0;padding:14px;border:1px solid rgba(75,190,255,.42);border-radius:14px;background:linear-gradient(145deg,rgba(5,35,78,.94),rgba(7,17,43,.96));box-shadow:0 0 22px rgba(24,143,255,.16),inset 0 0 20px rgba(34,130,255,.08);backdrop-filter:blur(12px);color:#e8f7ff;animation:primorisCardIn .42s ease both}
+#page-assistant .primoris-chat-card.featured{flex-basis:100%;max-width:650px}
+#page-assistant .primoris-chat-card small{display:block;color:#68dcff;font:700 9px Orbitron,sans-serif;letter-spacing:.18em;text-transform:uppercase;margin-bottom:7px}
+#page-assistant .primoris-chat-card strong{display:block;font:700 16px Rajdhani,sans-serif;margin-bottom:5px}
+#page-assistant .primoris-chat-card p{margin:0;color:#b9d4e9;font:500 12px Rajdhani,sans-serif;line-height:1.45}
+#page-assistant .primoris-chat-card .card-meta{margin-top:9px;color:#67d9ff;font-size:10px;letter-spacing:.08em}
+@keyframes primorisCardIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+body.primoris-voice-mode-open #page-assistant .primoris-chat-cards{display:none!important}
+@media(max-width:600px){#page-assistant .primoris-chat-cards{gap:8px;padding:10px 5px 16px}#page-assistant .primoris-chat-card{flex:1 1 145px;padding:11px;max-width:none}#page-assistant .primoris-chat-card.featured{flex-basis:100%}}
 /* Interface limpa: conversa sem balões, histórico ou textos auxiliares. */
 #page-assistant .ai-identity h2,#page-assistant .ai-identity p,#page-assistant .ai-eyebrow,#page-assistant .ai-suggestions,#page-assistant #chat,#page-assistant #voiceStatus,#page-assistant .ai-clear-btn,#page-assistant .ai-composer-meta{display:none!important}
 #page-assistant .ai-topbar{min-height:54px}
@@ -1125,6 +1136,7 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
   <canvas id="primorisMainEyeParticles" aria-label="Núcleo orgânico animado do ORION"></canvas><div class="eye-label">ORION AI</div>
 </div>
       <div id="chat" class="chat"></div>
+      <div id="primorisChatCards" class="primoris-chat-cards" aria-live="polite"></div>
       <div id="voiceStatus" class="voice-status">🎙️ Microfone pronto</div>
     </div>
 
@@ -2165,6 +2177,46 @@ $('chatForm').onsubmit=async e=>{
     placeholder.textContent=visible;placeholder.className='bubble ai';speakText(visible);console.error('ORION AI:',err);
   }
 };
+function renderPrimorisChatCards(question,answer){
+ const root=document.getElementById('primorisChatCards');if(!root)return;
+ const q=String(question||'').toLocaleLowerCase('pt-BR');
+ const a=String(answer||'').trim();
+ const cards=[];
+ const add=(tag,title,body,meta='',featured=false)=>cards.push({tag,title,body,meta,featured});
+ const events=Array.isArray(data.events)?data.events:[];
+ const tasks=Array.isArray(data.tasks)?data.tasks.filter(x=>!x.done):[];
+ const studies=Array.isArray(data.studies)?data.studies:[];
+ const memories=Array.isArray(data.memories)?data.memories:[];
+ const news=Array.isArray(data.news)?data.news:[];
+ if(/agenda|calend|compromisso|evento|hoje|amanh/.test(q)){
+  add('AGENDA','Compromissos',events.length?events.slice(0,3).map(x=>x.title||x.summary||'Evento').join(' · '):'Nenhum compromisso sincronizado.',events.length+' registro(s)',true);
+ }
+ if(/tarefa|pendente|lembrete|prazo/.test(q)){
+  add('TAREFAS','Pendências',tasks.length?tasks.slice(0,3).map(x=>x.title).join(' · '):'Nenhuma tarefa pendente.',tasks.length+' pendente(s)',true);
+ }
+ if(/finan|gasto|despesa|saldo|entrada|dinheiro/.test(q)){
+  const f=loadFinanceData();
+  add('FINANÇAS','Resumo financeiro','Saldo: '+moneyBR(financeBalance(f))+' · Gastos: '+moneyBR(monthlySpent(f))+' · Dívidas: '+moneyBR(financeDebt(f)),'Dados locais do PRIMORIS',true);
+ }
+ if(/estud|matéria|materia|prova/.test(q)){
+  add('ESTUDOS','Seus estudos',studies.length?studies.slice(-3).map(x=>x.title||'Estudo').join(' · '):'Nenhum estudo registrado.',studies.length+' registro(s)');
+ }
+ if(/mem[oó]ria|lembr|prefer[eê]ncia/.test(q)){
+  add('MEMÓRIA','Informações salvas',memories.length?memories.slice(-3).map(x=>x.text||x.title||'Registro').join(' · '):'Nenhuma memória salva.',memories.length+' registro(s)');
+ }
+ if(/notícia|noticia|news/.test(q)){
+  add('NOTÍCIAS','Últimas notícias',news.length?news.slice(0,2).map(x=>x.title||x.headline||'Notícia').join(' · '):'Não há notícias carregadas nesta sessão.',news.length+' item(ns)');
+ }
+ if(!cards.length&&a)add('RESPOSTA DO ORION','Resumo',a.slice(0,220)+(a.length>220?'…':''),'Resposta gerada pelo assistente',true);
+ root.innerHTML=cards.map(c=>'<article class="primoris-chat-card '+(c.featured?'featured':'')+'"><small>'+escapeHtml(c.tag)+'</small><strong>'+escapeHtml(c.title)+'</strong><p>'+escapeHtml(c.body)+'</p><div class="card-meta">'+escapeHtml(c.meta)+'</div></article>').join('');
+}
+(function initPrimorisChatCards(){
+ const chat=document.getElementById('chat');if(!chat||chat.dataset.cardsObserver)return;
+ chat.dataset.cardsObserver='1';
+ let lastQuestion='';
+ const capture=()=>{const bubbles=[...chat.querySelectorAll('.bubble')];const user=[...bubbles].reverse().find(x=>x.classList.contains('user'));const ai=[...bubbles].reverse().find(x=>x.classList.contains('ai'));if(user)lastQuestion=user.innerText||user.textContent||'';if(ai){const answer=ai.innerText||ai.textContent||'';if(answer&&answer!=='Processando...')renderPrimorisChatCards(lastQuestion,answer)}};
+ new MutationObserver(capture).observe(chat,{childList:true,subtree:true,characterData:true});
+})();
 function addChat(t,c){const avatar=c==='ai'?'<img class="primoris-avatar" src="/primoris-avatar.svg" alt="ORION">':'';$('chat').insertAdjacentHTML('beforeend',`<div class="bubble ${c} ${c==='ai'?'ai-bubble':''}">${avatar}<span class="bubble-text">${escapeHtml(t)}</span></div>`);$('chat').scrollTop=$('chat').scrollHeight}
 function clearChat(){$('chat').innerHTML=''}
 function localAI(q){
