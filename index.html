@@ -887,6 +887,11 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
 #primorisOwnerGate .owner-help{font-size:12px;color:#8994b3;margin-top:12px}
 </style>
 
+<style id="primoris-autonomy-audit-css">
+.autonomy-log-entry summary{cursor:pointer;list-style:none}.autonomy-log-entry summary::-webkit-details-marker{display:none}.autonomy-log-entry summary:after{content:"＋";float:right;color:var(--cyan);font-weight:800}.autonomy-log-entry[open] summary:after{content:"−"}
+.autonomy-log-code{white-space:pre-wrap;overflow-wrap:anywhere;max-height:460px;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.24);font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#c9e9ff;user-select:text}
+#page-autonomy-log .actions{flex-wrap:wrap}
+</style>
 </head>
 <body>
 <style id="primoris-launch-v2">
@@ -1011,6 +1016,7 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
       <button data-page="os"><span class="nav-ico">◉</span><span>ORION OS</span></button>
       <button data-page="settings"><span class="nav-ico">⚙</span><span>Configurações</span></button>
       <button data-page="diagnostics"><span class="nav-ico">⌁</span><span>Diagnóstico</span></button>
+      <button data-page="autonomy-log"><span class="nav-ico">▤</span><span>Diário de Autonomia</span></button>
       <button data-page="devpanel"><span class="nav-ico">⌘</span><span>Dev Panel</span></button>
     </div>
   </nav>
@@ -1509,6 +1515,17 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
     <div class="card"><h3>Sistema</h3><div id="diagSystem" class="list"><div class="muted">Aguardando teste...</div></div></div>
     <div class="card" style="margin-top:14px"><h3>Inteligência Artificial</h3><div id="diagAI" class="list"><div class="muted">Toque em testar todas as IAs.</div></div></div>
     <div class="card" style="margin-top:14px"><h3>Resultado detalhado</h3><div id="diagDetails" class="list"><div class="muted">Nenhum teste executado.</div></div></div>
+  </section>
+
+  <section id="page-autonomy-log" class="page">
+    <div class="panel-header"><div><div class="eyebrow">PRIMORIS // AUDIT TRAIL</div><h1>Diário de Autonomia</h1><p class="muted">Registro técnico persistente das análises, entradas enviadas à IA, respostas recebidas, códigos gerados e resultados confirmados. Não contém raciocínio interno privado.</p></div></div>
+    <div class="card">
+      <div class="row"><div><h3>Histórico completo</h3><p id="autonomyLogStatus" class="muted">Entre na área privada para consultar os registros.</p></div><div class="actions"><button class="btn" type="button" onclick="loadAutonomyLogs(false)">Atualizar</button><button class="btn primary" type="button" onclick="exportAutonomyLogs()">Exportar JSON</button></div></div>
+      <input id="autonomyLogSearch" type="search" placeholder="Pesquisar atividade, código, erro ou provedor..." oninput="renderAutonomyLogs()" style="margin-top:12px">
+      <div id="autonomyLogList" class="list"><div class="muted">Nenhum registro carregado.</div></div>
+      <div class="actions" style="margin-top:14px"><button id="autonomyLogMore" class="btn" type="button" onclick="loadAutonomyLogs(true)" hidden>Carregar registros anteriores</button></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>O que fica registrado</h3><div class="muted">Texto de entrada enviado ao provedor, resposta integral recebida, código gerado quando houver, ferramenta chamada, resultado retornado, erros, provedor, modelo, duração e horário. Segredos e credenciais são ocultados automaticamente. Registros ficam privados no Supabase.</div></div>
   </section>
 
   <!-- ORION DEPLOY BUILD: backup controls are authored directly in this HTML. -->
@@ -2094,6 +2111,7 @@ function showPage(p){
   if(p==='skills')renderSkills();
   if(p==='os')updateOSDashboard();
   if(p==='devpanel'){renderDevLog();runDevPanelScan();}
+  if(p==='autonomy-log')loadAutonomyLogs(false);
 
 }
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
@@ -2311,7 +2329,7 @@ async function requestAIAction(q){
   if(j.action)setPrimorisOrbStatus('AÇÃO IDENTIFICADA','PREPARANDO A EXECUÇÃO');
   return j.action||null;
 }
-async function applyAIAction(a){
+async function applyAIActionCore(a){
   if(!a||!a.type)return null;
   const actionStages={task:['CRIANDO TAREFA','REGISTRANDO SUA NOVA TAREFA'],delete_task:['ATUALIZANDO TAREFAS','LOCALIZANDO A TAREFA SOLICITADA'],complete_task:['CONCLUINDO TAREFA','LOCALIZANDO A TAREFA SOLICITADA'],update_task:['EDITANDO TAREFA','VALIDANDO AS ALTERAÇÕES'],delete_memory:['EXCLUINDO MEMÓRIA','LOCALIZANDO O REGISTRO'],update_memory:['EDITANDO MEMÓRIA','VALIDANDO O NOVO CONTEÚDO'],reminder:['CONFIGURANDO LEMBRETE','PREPARANDO DATA E NOTIFICAÇÃO'],study:['ATUALIZANDO ESTUDOS','ORGANIZANDO O CONTEÚDO DE ESTUDO'],note:['SALVANDO MEMÓRIA','REGISTRANDO A INFORMAÇÃO'],finance_local:['ATUALIZANDO FINANÇAS','VALIDANDO VALOR E CATEGORIA'],expense:['ATUALIZANDO FINANÇAS','REGISTRANDO A MOVIMENTAÇÃO'],event:['CRIANDO COMPROMISSO','PREPARANDO O EVENTO NA AGENDA'],local_message:['PREPARANDO WHATSAPP','CONFERINDO CONTATO E MENSAGEM'],opportunity:['SALVANDO OPORTUNIDADE','REGISTRANDO OS DADOS']};
   const stage=actionStages[a.type];if(stage)setPrimorisOrbStatus(stage[0],stage[1]);
@@ -2438,6 +2456,34 @@ async function applyAIAction(a){
   return null;
 }
 
+
+async function applyAIAction(a){
+  const started=Date.now();
+  let outcome=null;
+  try{
+    outcome=await applyAIActionCore(a);
+    const resultText=typeof outcome==="string"?outcome:JSON.stringify(outcome);
+    const lower=String(resultText||"").toLocaleLowerCase("pt-BR");
+    const blocked=/não excluí|não apaguei|não removi|cancelad|não consegui identificar|não encontrei|mais de uma|preciso de|qual .* devo/i.test(lower);
+    if(typeof window.recordPrimorisAutonomyAction==="function"){
+      try{
+        await window.recordPrimorisAutonomyAction({
+          eventType:"action",status:blocked?"blocked":"completed",
+          title:"Execução: "+String(a&&a.type||"ação").slice(0,100),
+          inputText:JSON.stringify(a||{}),outputText:resultText,
+          generatedCode:String(a&&(a.generatedCode||a.code)||""),
+          resultJson:{action:a||null,result:outcome},durationMs:Date.now()-started
+        });
+      }catch(logError){console.warn("PRIMORIS audit write:",logError)}
+    }
+    return outcome;
+  }catch(error){
+    if(typeof window.recordPrimorisAutonomyAction==="function"){
+      try{await window.recordPrimorisAutonomyAction({eventType:"action",status:"failed",title:"Falha na execução: "+String(a&&a.type||"ação"),inputText:JSON.stringify(a||{}),outputText:String(outcome||""),errorText:String(error&&error.message||error),durationMs:Date.now()-started})}catch(logError){console.warn("PRIMORIS audit:",logError)}
+    }
+    throw error;
+  }
+}
 function updatePrimorisChatStatus(question,phase){
  if(primorisVoiceModeActive)return;
  const q=String(question||'').toLocaleLowerCase('pt-BR');
@@ -4793,6 +4839,62 @@ if(document.readyState==='loading'){
     if(document.visibilityState==='visible'&&ownerAuthenticated)runCycle(false);
   });
 })();
+</script>
+
+
+<script id="primoris-autonomy-audit-ui-v1">
+let autonomyLogsCache=[];
+let autonomyLogOffset=0;
+let autonomyLogHasMore=false;
+function renderAutonomyLogs(){
+  const box=$('autonomyLogList');if(!box)return;
+  const q=String($('autonomyLogSearch')&&$('autonomyLogSearch').value||'').trim().toLocaleLowerCase('pt-BR');
+  const rows=autonomyLogsCache.filter(row=>!q||[row.title,row.event_type,row.status,row.provider,row.model,row.input_text,row.output_text,row.generated_code,row.error_text,JSON.stringify(row.result_json||{})].join(' ').toLocaleLowerCase('pt-BR').includes(q));
+  if(!rows.length){box.innerHTML='<div class="muted">'+(autonomyLogsCache.length?'Nenhum registro corresponde à pesquisa.':'Nenhuma atividade registrada ainda.')+'</div>';return}
+  box.innerHTML=rows.map(row=>{
+    const stamp=row.created_at?new Date(row.created_at).toLocaleString('pt-BR'):'Horário indisponível';
+    const sections=[['ENTRADA ENVIADA À IA',row.input_text],['RESPOSTA INTEGRAL RECEBIDA',row.output_text],['CÓDIGO GERADO',row.generated_code],['RESULTADO REGISTRADO',row.result_json?JSON.stringify(row.result_json,null,2):''],['ERRO',row.error_text]].filter(item=>item[1]);
+    return '<details class="item autonomy-log-entry"><summary><b>'+escapeHtml(row.title||'Atividade')+'</b><div class="event-meta">'+escapeHtml(stamp)+' · '+escapeHtml(row.event_type||'activity')+' · '+escapeHtml(row.status||'completed')+' · '+escapeHtml(row.provider||'sem provedor')+' · '+(Number(row.duration_ms||0))+' ms</div></summary>'+
+      sections.map(item=>'<div style="margin-top:12px"><b>'+escapeHtml(item[0])+'</b><pre class="autonomy-log-code">'+escapeHtml(item[1])+'</pre></div>').join('')+
+      '<div class="event-meta" style="margin-top:10px">ID: '+escapeHtml(row.id||'')+' · Modelo: '+escapeHtml(row.model||'não informado')+'</div></details>';
+  }).join('');
+}
+async function loadAutonomyLogs(append){
+  const status=$('autonomyLogStatus'),box=$('autonomyLogList'),more=$('autonomyLogMore');
+  if(!append){autonomyLogOffset=0;autonomyLogsCache=[]}
+  if(status)status.textContent='Consultando o histórico privado...';
+  if(!append&&box)box.innerHTML='<div class="muted">Carregando registros...</div>';
+  try{
+    const response=await fetch('/api/owner/autonomy/logs?limit=50&offset='+autonomyLogOffset,{credentials:'same-origin',cache:'no-store'});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.details||result.error||'Falha ao consultar o histórico.');
+    const logs=Array.isArray(result.logs)?result.logs:[];
+    autonomyLogsCache=append?autonomyLogsCache.concat(logs):logs;
+    autonomyLogOffset=autonomyLogsCache.length;
+    autonomyLogHasMore=!!result.hasMore;
+    if(status)status.textContent=autonomyLogsCache.length+' registro(s) carregado(s). O histórico completo permanece na nuvem.';
+    if(more)more.hidden=!autonomyLogHasMore;
+    renderAutonomyLogs();
+  }catch(error){
+    if(status)status.textContent=String(error&&error.message||error);
+    if(box&&!autonomyLogsCache.length)box.innerHTML='<div class="muted">Histórico indisponível. A tabela de auditoria pode ainda precisar da migração SQL no Supabase.</div>';
+    if(more)more.hidden=true;
+  }
+}
+function exportAutonomyLogs(){
+  if(!autonomyLogsCache.length){toast('Nenhum registro carregado para exportar.');return}
+  const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),logs:autonomyLogsCache},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='primoris-diario-autonomia-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+window.recordPrimorisAutonomyAction=async function(entry){
+  const payload=entry&&typeof entry==='object'?entry:{};
+  const response=await fetch('/api/owner/autonomy/logs',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.details||result.error||'Não foi possível gravar a auditoria.');
+  return result;
+};
 </script>
 
 </body>
