@@ -3148,7 +3148,7 @@ function initPrimorisMainEyeParticles(){
   ctx.globalCompositeOperation='screen';
   // Filamentos orbitais irregulares, com centro vazado como na referência.
   for(let ring=0;ring<8;ring++){
-   const orbit=ring/8,base=unit*(.395+orbit*.078)*beat;
+   const orbit=ring/8,base=unit*(.414+orbit*.0816)*beat;
    const rotation=t*(ring%2?.22:-.18)+ring*1.13+voiceEnergy*.18;
    const phase=t*(.78+ring*.035)+ring*1.71+voiceEnergy*.42;
    ctx.beginPath();
