@@ -2329,7 +2329,7 @@ async function requestAIAction(q){
   if(j.action)setPrimorisOrbStatus('AÇÃO IDENTIFICADA','PREPARANDO A EXECUÇÃO');
   return j.action||null;
 }
-async function applyAIAction(a){
+async function applyAIActionCore(a){
   if(!a||!a.type)return null;
   const actionStages={task:['CRIANDO TAREFA','REGISTRANDO SUA NOVA TAREFA'],delete_task:['ATUALIZANDO TAREFAS','LOCALIZANDO A TAREFA SOLICITADA'],complete_task:['CONCLUINDO TAREFA','LOCALIZANDO A TAREFA SOLICITADA'],update_task:['EDITANDO TAREFA','VALIDANDO AS ALTERAÇÕES'],delete_memory:['EXCLUINDO MEMÓRIA','LOCALIZANDO O REGISTRO'],update_memory:['EDITANDO MEMÓRIA','VALIDANDO O NOVO CONTEÚDO'],reminder:['CONFIGURANDO LEMBRETE','PREPARANDO DATA E NOTIFICAÇÃO'],study:['ATUALIZANDO ESTUDOS','ORGANIZANDO O CONTEÚDO DE ESTUDO'],note:['SALVANDO MEMÓRIA','REGISTRANDO A INFORMAÇÃO'],finance_local:['ATUALIZANDO FINANÇAS','VALIDANDO VALOR E CATEGORIA'],expense:['ATUALIZANDO FINANÇAS','REGISTRANDO A MOVIMENTAÇÃO'],event:['CRIANDO COMPROMISSO','PREPARANDO O EVENTO NA AGENDA'],local_message:['PREPARANDO WHATSAPP','CONFERINDO CONTATO E MENSAGEM'],opportunity:['SALVANDO OPORTUNIDADE','REGISTRANDO OS DADOS']};
   const stage=actionStages[a.type];if(stage)setPrimorisOrbStatus(stage[0],stage[1]);
@@ -2456,6 +2456,32 @@ async function applyAIAction(a){
   return null;
 }
 
+
+async function applyAIAction(a){
+  const started=Date.now();
+  let outcome=null;
+  try{
+    outcome=await applyAIActionCore(a);
+    const resultText=typeof outcome==="string"?outcome:JSON.stringify(outcome);
+    const lower=String(resultText||"").toLocaleLowerCase("pt-BR");
+    const blocked=/não excluí|não apaguei|não removi|cancelad|não consegui identificar|não encontrei|mais de uma|preciso de|qual .* devo/i.test(lower);
+    if(typeof window.recordPrimorisAutonomyAction==="function"){
+      await window.recordPrimorisAutonomyAction({
+        eventType:"action",status:blocked?"blocked":"completed",
+        title:"Execução: "+String(a&&a.type||"ação").slice(0,100),
+        inputText:JSON.stringify(a||{}),outputText:resultText,
+        generatedCode:String(a&&(a.generatedCode||a.code)||""),
+        resultJson:{action:a||null,result:outcome},durationMs:Date.now()-started
+      });
+    }
+    return outcome;
+  }catch(error){
+    if(typeof window.recordPrimorisAutonomyAction==="function"){
+      try{await window.recordPrimorisAutonomyAction({eventType:"action",status:"failed",title:"Falha na execução: "+String(a&&a.type||"ação"),inputText:JSON.stringify(a||{}),outputText:String(outcome||""),errorText:String(error&&error.message||error),durationMs:Date.now()-started})}catch(logError){console.warn("PRIMORIS audit:",logError)}
+    }
+    throw error;
+  }
+}
 function updatePrimorisChatStatus(question,phase){
  if(primorisVoiceModeActive)return;
  const q=String(question||'').toLocaleLowerCase('pt-BR');
