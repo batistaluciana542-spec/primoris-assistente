@@ -775,6 +775,7 @@ body.primoris-voice-mode-open #page-assistant .primoris-chat-center-panel{opacit
 .primoris-ai-eye.speaking{filter:drop-shadow(0 0 22px rgba(50,220,255,.42))}
 .primoris-ai-eye.speaking #primorisMainEyeParticles{filter:drop-shadow(0 0 16px rgba(39,210,255,.62))}
 .primoris-ai-eye .eye-core{display:none}.primoris-ai-eye #primorisMainEyeParticles{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:3;overflow:visible;filter:drop-shadow(0 0 12px rgba(39,170,255,.5))}
+.primoris-ai-eye #primorisMainEyeParticles{inset:-12%;width:124%;height:124%;max-width:none;max-height:none}
 .primoris-ai-eye .eye-ring{position:absolute;border-radius:50%;border:1px solid rgba(84,232,255,.55);box-shadow:0 0 18px rgba(84,232,255,.18),inset 0 0 18px rgba(154,108,255,.08)}
 .primoris-ai-eye .r1{inset:17%;border-color:rgba(255,79,216,.42);animation:primorisEyeSpin 7s linear infinite}
 .primoris-ai-eye .r2{inset:6%;border-style:dashed;border-color:rgba(84,232,255,.48);animation:primorisEyeSpinReverse 11s linear infinite}
@@ -3147,7 +3148,7 @@ function initPrimorisMainEyeParticles(){
   ctx.globalCompositeOperation='screen';
   // Filamentos orbitais irregulares, com centro vazado como na referência.
   for(let ring=0;ring<8;ring++){
-   const orbit=ring/8,base=unit*(.345+orbit*.068)*beat;
+   const orbit=ring/8,base=unit*(.395+orbit*.078)*beat;
    const rotation=t*(ring%2?.22:-.18)+ring*1.13+voiceEnergy*.18;
    const phase=t*(.78+ring*.035)+ring*1.71+voiceEnergy*.42;
    ctx.beginPath();
