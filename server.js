@@ -1220,7 +1220,7 @@ Comando: ${message}`;
       try{
         const cleaned=result.text.replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"").trim();
         const parsed=JSON.parse(cleaned);
-        const allowed=["task","reminder","event","study","opportunity","note","expense","delete_task","delete_opportunity"];
+        const allowed=["task","reminder","event","study","opportunity","note","expense","delete_task","delete_opportunity","complete_task","update_task","delete_memory","update_memory"];
         if(parsed?.action&&allowed.includes(parsed.action.type))return res.json({action:parsed.action});
         if(parsed?.clarification)return res.json({action:null,clarification:String(parsed.clarification).slice(0,500)});
       }catch(parseError){console.warn("Ação IA retornou JSON inválido:",parseError.message);}
