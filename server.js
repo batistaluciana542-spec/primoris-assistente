@@ -1135,7 +1135,7 @@ app.post("/api/ai", async (req,res)=>{
      res.json=function(payload){
        if(auditEnabled){
          const failed=!!(payload&&payload.error);
-         persistAutonomyLog({eventType:"assistant_response",status:failed?"failed":"completed",provider:payload&&payload.providerId||payload&&payload.provider,model:payload&&payload.model,title:message.slice(0,150)||"Conversa com PRIMORIS",inputText:prompt,outputText:JSON.stringify(payload),durationMs:Date.now()-auditStarted}).catch(()=>{});
+         persistAutonomyLog({eventType:"assistant_response",status:failed?"failed":"completed",provider:payload&&payload.providerId||payload&&payload.provider,model:payload&&payload.model,title:message.slice(0,150)||"Conversa com PRIMORIS",inputText:prompt,outputText:JSON.stringify(payload),generatedCode:typeof payload.text==="string"?(payload.text.match(/```(?:[a-z0-9_-]+)?\s*[\s\S]*?```/gi)||[]).join("\n"):"",durationMs:Date.now()-auditStarted}).catch(()=>{});
        }
        return originalJson(payload);
      };
@@ -1841,7 +1841,7 @@ app.use((req, res) => {
 
 function autonomyAuditText(value,maxLength){
   return String(value==null?"":value)
-    .replace(/(api[_-]?key|authorization|cookie|password|secret|token)(["'\\s:=]+)[^\\s,"'}]+/gi,"$1$2[REDACTED]")
+    .replace(/(api[_-]?key|authorization|cookie|password|secret|token)([^a-z0-9]{1,4})[^\s,"'}]+/gi,"$1$2[REDACTED]")
     .slice(0,maxLength);
 }
 async function persistAutonomyLog(entry){
@@ -1889,7 +1889,7 @@ app.get("/api/owner/autonomy/logs",requireOwner,async(req,res)=>{
 app.post("/api/owner/autonomy/logs",requireOwner,async(req,res)=>{
   if(!ownerSameOrigin(req))return res.status(403).json({error:"origin_rejected"});
   const body=req.body||{};
-  const allowed=["analysis","action","tool","code_execution","error"];
+  const allowed=["analysis","assistant_response","action_interpretation","action","tool","code_execution","error"];
   const eventType=allowed.includes(String(body.eventType))?String(body.eventType):"action";
   const status=["started","completed","failed","blocked"].includes(String(body.status))?String(body.status):"completed";
   const saved=await persistAutonomyLog({
