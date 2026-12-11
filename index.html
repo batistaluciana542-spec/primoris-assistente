@@ -1830,12 +1830,23 @@ function queuePrimorisOwnerSync(){
  clearTimeout(ownerSyncTimer);
  ownerSyncTimer=setTimeout(()=>syncPrimorisOwnerData(),1400);
 }
+async function checkPrimorisOwnerRevision(){
+ if(!ownerAuthenticated||ownerSyncBusy||document.visibilityState!=='visible')return;
+ try{
+  const response=await fetch('/api/owner/revision',{cache:'no-store',credentials:'same-origin'});
+  if(!response.ok)return;
+  const status=await response.json().catch(()=>({}));
+  const revision=Number(status.revision||0);
+  if(revision>Number(ownerRevision||0))await syncPrimorisOwnerData();
+ }catch(error){console.warn('PRIMORIS: verificação leve da nuvem indisponível.',error)}
+}
+let ownerVisibilityHandler=null;
 function startPrimorisOwnerPolling(){
  if(ownerPollTimer)clearInterval(ownerPollTimer);
- ownerPollTimer=setInterval(()=>{if(document.visibilityState==='visible')syncPrimorisOwnerData()},OWNER_SYNC_POLL_MS);
- document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'&&ownerAuthenticated)syncPrimorisOwnerData();
- });
+ ownerPollTimer=setInterval(checkPrimorisOwnerRevision,OWNER_SYNC_POLL_MS);
+ if(ownerVisibilityHandler)document.removeEventListener('visibilitychange',ownerVisibilityHandler);
+ ownerVisibilityHandler=()=>{if(document.visibilityState==='visible')checkPrimorisOwnerRevision()};
+ document.addEventListener('visibilitychange',ownerVisibilityHandler);
 }
 async function loadPrimorisCloudBackups(){
  const list=$('cloudBackupList');
@@ -2130,7 +2141,7 @@ function showPage(p){
   if(p==='autonomy-log')loadAutonomyLogs(false);
 
 }
-document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+/* A navegação é delegada uma única vez pelo fallback no fim do documento. */
 
 function render(){
   $('statTasks').textContent=(data.tasks||[]).filter(x=>!x.done).length;
@@ -3539,12 +3550,19 @@ initPrimorisSpeakingParticles();
 function initPrimorisMainEyeParticles(){
  const canvas=document.getElementById('primorisMainEyeParticles');if(!canvas)return;
  const ctx=canvas.getContext('2d');if(!ctx)return;
- let w=0,h=0,t=0,level=0;
- const resize=()=>{const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);w=rect.width;h=rect.height;canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));ctx.setTransform(dpr,0,0,dpr,0,0)};
+ let w=0,h=0,t=0,level=0,frame=0,lastFrame=0,visible=false;
+ const resize=()=>{const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.5);w=rect.width;h=rect.height;canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));ctx.setTransform(dpr,0,0,dpr,0,0)};
  if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);
+ const schedule=()=>{if(visible&&!document.hidden&&!frame)frame=requestAnimationFrame(draw)};
+ const observer='IntersectionObserver' in window?new IntersectionObserver(entries=>{visible=!!entries[0]?.isIntersecting;if(visible)schedule();else if(frame){cancelAnimationFrame(frame);frame=0}}):null;
+ if(observer)observer.observe(canvas);else visible=true;
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&frame){cancelAnimationFrame(frame);frame=0}else schedule()});
  resize();
- const draw=()=>{
-  requestAnimationFrame(draw);
+ const draw=(now)=>{
+  frame=0;
+  if(!visible||document.hidden)return;
+  if(now-lastFrame<33){schedule();return}
+  lastFrame=now;
   const active=!!window.__primorisSpeakingActive;
   const audioLevel=Math.max(0,Math.min(1,primorisOrbAudioLevel||0));
   const speechPulse=Math.max(0,Math.min(1,primorisOrbPulse||0));
@@ -3586,8 +3604,9 @@ function initPrimorisMainEyeParticles(){
   halo.addColorStop(1,'rgba(35,150,255,0)');
   ctx.fillStyle=halo;ctx.beginPath();ctx.arc(cx,cy,unit*.24,0,Math.PI*2);ctx.fill();
   ctx.restore();
+  schedule();
  };
- draw();
+ schedule();
 }
 initPrimorisMainEyeParticles();
 function setPrimorisOrbStatus(title,detail){
@@ -4139,27 +4158,17 @@ document.addEventListener('DOMContentLoaded',()=>{
 <script id="primoris-navigation-rescue">
 /* Fallback de navegação: mantém os botões funcionais mesmo se algum módulo anterior falhar. */
 (function(){
+  const originalShowPage=window.showPage;
   function go(page){
     try{
+      if(typeof originalShowPage==='function')return originalShowPage(page);
       document.querySelectorAll('.page').forEach(function(el){el.classList.toggle('active',el.id==='page-'+page);});
       document.querySelectorAll('[data-page]').forEach(function(el){el.classList.toggle('active',el.getAttribute('data-page')===page);});
       window.scrollTo(0,0);
-      if(page==='email'&&typeof window.loadEmails==='function')window.loadEmails();
-      if(page==='agenda'&&typeof window.renderAgenda==='function')window.renderAgenda();
-      if(page==='memory'&&typeof window.renderMemories==='function')window.renderMemories();
-      if(page==='finance'&&typeof window.renderFinancas==='function')window.renderFinancas();
-      if(page==='skills'&&typeof window.renderSkills==='function')window.renderSkills();
-      if(page==='os'&&typeof window.updateOSDashboard==='function')window.updateOSDashboard();
-      if(page==='devpanel'&&typeof window.renderDevLog==='function')window.renderDevLog();
-      if(page==='integrations'&&typeof window.refreshConnectionHub==='function')window.refreshConnectionHub();
       return false;
-    }catch(e){console.error('ORION navigation:',e);return false;}
+    }catch(e){console.error('PRIMORIS navigation:',e);return false;}
   }
   window.showPage=go;
-  document.addEventListener('click',function(ev){
-    const btn=ev.target.closest('[data-page]');
-    if(btn){ev.preventDefault();ev.stopPropagation();go(btn.getAttribute('data-page'));}
-  },true);
 })();
 </script>
 <div id="primorisSpeakingOverlay" aria-hidden="true">
