@@ -38,3 +38,34 @@ grant select, insert, delete on table public.primoris_private_backups to service
 
 comment on table public.primoris_private_backups is
   'Snapshots anteriores dos dados privados do PRIMORIS para recuperação.';
+
+
+-- Diário técnico da autonomia: prompts, respostas, código gerado e resultados.
+-- O acesso é exclusivo ao backend autenticado via service_role.
+create table if not exists public.primoris_autonomy_logs (
+  id uuid primary key default gen_random_uuid(),
+  event_type text not null default 'analysis',
+  status text not null default 'completed',
+  provider text,
+  model text,
+  title text not null default 'Atividade do PRIMORIS',
+  input_text text not null default '',
+  output_text text not null default '',
+  generated_code text not null default '',
+  result_json jsonb,
+  error_text text not null default '',
+  duration_ms bigint,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists primoris_autonomy_logs_created_at_idx
+  on public.primoris_autonomy_logs (created_at desc);
+create index if not exists primoris_autonomy_logs_event_type_idx
+  on public.primoris_autonomy_logs (event_type, created_at desc);
+
+alter table public.primoris_autonomy_logs enable row level security;
+revoke all on table public.primoris_autonomy_logs from anon, authenticated;
+grant select, insert on table public.primoris_autonomy_logs to service_role;
+
+comment on table public.primoris_autonomy_logs is
+  'Trilha de auditoria privada do PRIMORIS: prompts, saídas, código gerado e resultados verificáveis.';
