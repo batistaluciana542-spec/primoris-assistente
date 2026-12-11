@@ -1514,8 +1514,14 @@ app.put("/api/owner/data",requireOwner,async(req,res)=>{
       if(value&&typeof value==="object") return "{"+Object.keys(value).sort().map(key=>JSON.stringify(key)+":"+stableJson(value[key])).join(",")+"}";
       return JSON.stringify(value);
     };
-    if(stableJson(current.payload)===stableJson(payload)){
-      return res.json({ok:true,unchanged:true,revision:currentRevision,updatedAt:null});
+    const comparablePayload=value=>{
+      if(!value||typeof value!=="object"||Array.isArray(value)) return stableJson(value);
+      const copy={...value};
+      delete copy.updatedAt;
+      return stableJson(copy);
+    };
+    if(comparablePayload(current.payload)===comparablePayload(payload)){
+      return res.json({ok:true,unchanged:true,revision:currentRevision,updatedAt:current.updated_at||null});
     }
     const {error:backupError}=await supabase.from("primoris_private_backups").insert({
       payload:current.payload,
