@@ -1818,6 +1818,7 @@ app.use((req, res) => {
 
 app.post("/api/owner/autonomy/think",requireOwner,async(req,res)=>{
   res.set("Cache-Control","no-store");
+  if(!ownerSameOrigin(req))return res.status(403).json({error:"origin_rejected"});
   if(!supabase)return res.status(503).json({error:"private_storage_unavailable",details:"O armazenamento privado não está disponível."});
   try{
     const result=await supabase.from("primoris_private_data").select("payload,revision").eq("id","primary").maybeSingle();
