@@ -75,14 +75,15 @@ input,textarea,select{width:100%;border:1px solid var(--line);background:#080a15
 #primorisSpeakingOverlay.active{display:flex}
 .primoris-voice-close{position:absolute;top:24px;right:20px;z-index:2;border:1px solid rgba(91,224,255,.45);background:rgba(8,8,28,.72);color:#fff;border-radius:999px;padding:10px 16px;font-weight:800;cursor:pointer;box-shadow:0 0 18px rgba(84,232,255,.18)}
 .primoris-voice-close:active{transform:scale(.97)}
-.primoris-speaking-orb{width:min(68vw,410px);height:min(68vw,410px);border-radius:50%;position:relative;isolation:isolate;background:radial-gradient(circle at 34% 27%,#fff 0%,#baf4ff 7%,#58dcff 18%,#6356ff 38%,#9a22ff 57%,#210047 76%,#04000c 100%);box-shadow:0 0 28px rgba(82,225,255,.95),0 0 80px rgba(106,66,255,.95),0 0 170px rgba(0,224,255,.4);transform:scale(1);transition:transform 90ms cubic-bezier(.2,.8,.2,1),filter 120ms ease}
-.primoris-speaking-orb::before{content:"";position:absolute;inset:-10px;border-radius:50%;background:conic-gradient(from 0deg,rgba(73,224,255,.9),rgba(154,34,255,.15),rgba(73,224,255,.8));filter:blur(8px);z-index:-1;animation:primorisOrbSpin 3s linear infinite}
-.primoris-speaking-orb::after{content:"";position:absolute;inset:-30px;border-radius:50%;border:2px solid rgba(91,224,255,.55);box-shadow:0 0 35px rgba(123,72,255,.5);animation:primorisOrbRing 2.4s ease-in-out infinite}
-.primoris-speaking-label{position:absolute;left:0;right:0;bottom:12%;text-align:center;color:#fff;font-weight:800;letter-spacing:.2em;font-size:13px;text-shadow:0 0 12px #35d9ff,0 0 24px rgba(171,83,255,.8);pointer-events:none}
+.primoris-speaking-orb{width:min(84vw,520px);height:min(84vw,520px);border-radius:50%;position:relative;isolation:isolate;transform:scale(1);transition:transform 110ms ease,filter 140ms ease;filter:drop-shadow(0 0 34px rgba(39,170,255,.72))}
+.primoris-speaking-orb::before,.primoris-speaking-orb::after{content:"";position:absolute;inset:7%;border:1px solid rgba(91,202,255,.22);border-radius:50%;pointer-events:none;animation:primorisOrbSpin 24s linear infinite}
+.primoris-speaking-orb::after{inset:0;border-style:dashed;opacity:.55;animation-direction:reverse;animation-duration:48s}
+#primorisSpeakingParticles{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+.primoris-speaking-label{position:absolute;left:15%;right:15%;top:50%;bottom:auto;transform:translateY(-50%);min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:15px 18px;text-align:center;color:#fff;background:linear-gradient(145deg,rgba(3,35,83,.88),rgba(4,15,48,.94));border:1px solid rgba(95,205,255,.72);border-radius:13px;box-shadow:0 0 16px rgba(28,163,255,.38),inset 0 0 20px rgba(20,115,255,.18);backdrop-filter:blur(8px);pointer-events:none;white-space:normal}.primoris-speaking-label small{font:700 9px Orbitron,sans-serif;letter-spacing:.24em;color:#79eaff;text-transform:uppercase}.primoris-speaking-label strong{font:800 clamp(15px,3.8vw,22px) Rajdhani,sans-serif;letter-spacing:.02em;line-height:1.1;text-shadow:0 0 12px rgba(76,195,255,.8)}.primoris-speaking-label span{font:700 9px Rajdhani,sans-serif;letter-spacing:.18em;opacity:.78;text-transform:uppercase}@media(max-width:600px){.primoris-speaking-label{left:10%;right:10%;min-height:100px;padding:12px}.primoris-speaking-label strong{font-size:17px}}
 .primoris-speaking-label span{font-size:.72em;letter-spacing:.16em;opacity:.8}
 @keyframes primorisOrbSpin{to{transform:rotate(360deg)}}
 @keyframes primorisOrbRing{0%,100%{transform:scale(.96);opacity:.45}50%{transform:scale(1.06);opacity:1}}
-@media(max-width:600px){.primoris-speaking-orb{width:76vw;height:76vw}.primoris-speaking-label{font-size:10px}}
+@media(max-width:600px){.primoris-speaking-orb{width:88vw;height:88vw}.primoris-speaking-label{font-size:11px}}
 </style><style id="connection-hub-active-below-style">
 .hub-active-below{display:flex;flex-direction:row;align-items:center;width:max-content;margin-top:6px}
 </style><style id="connection-hub-active-style">
@@ -546,8 +547,25 @@ input:focus,textarea:focus,select:focus{border-color:rgba(97,231,255,.5);box-sha
 .ai-identity{display:flex;align-items:center;gap:15px;min-width:0}.ai-mark{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#171b2b,#0d101a);border:1px solid rgba(97,231,255,.2);box-shadow:0 8px 30px rgba(0,0,0,.2)}.ai-mark span{font-size:22px;color:#7eeaff;text-shadow:0 0 18px rgba(97,231,255,.7)}
 .ai-eyebrow{font:700 9px Orbitron;letter-spacing:2px;color:#6f7b97}.ai-topbar h2{margin:3px 0 2px;font-size:24px;letter-spacing:-.5px}.ai-topbar p{margin:0;color:#737e99;font-size:12px}
 .ai-top-actions{display:flex;align-items:center;gap:8px}.ai-icon-btn,.ai-voice-btn,.ai-clear-btn{height:38px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025);color:#cbd2e3;border-radius:11px;padding:0 12px;font-weight:700}.ai-icon-btn{width:38px;padding:0;font-size:20px}.ai-voice-btn span{font-size:9px;color:#65e7a9;margin-right:5px}.ai-voice-btn:hover,.ai-icon-btn:hover,.ai-clear-btn:hover{border-color:rgba(97,231,255,.3);background:rgba(97,231,255,.05)}
+/* Cartões dinâmicos da interface de CHAT (não aparecem no modo voz). */
+#page-assistant .primoris-chat-cards{position:relative;z-index:4;width:min(100%,900px);margin:0 auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:12px;padding:12px 8px 22px;pointer-events:auto}
+#page-assistant .primoris-chat-card{flex:1 1 210px;max-width:310px;min-width:0;padding:14px;border:1px solid rgba(75,190,255,.42);border-radius:14px;background:linear-gradient(145deg,rgba(5,35,78,.94),rgba(7,17,43,.96));box-shadow:0 0 22px rgba(24,143,255,.16),inset 0 0 20px rgba(34,130,255,.08);backdrop-filter:blur(12px);color:#e8f7ff;animation:primorisCardIn .42s ease both}
+#page-assistant .primoris-chat-card.featured{flex:0 1 390px;width:90%;max-width:390px;padding:11px 13px}
+#page-assistant .primoris-chat-card small{display:block;color:#68dcff;font:700 9px Orbitron,sans-serif;letter-spacing:.18em;text-transform:uppercase;margin-bottom:7px}
+#page-assistant .primoris-chat-card strong{display:block;font:700 16px Rajdhani,sans-serif;margin-bottom:5px}
+#page-assistant .primoris-chat-card p{margin:0;color:#b9d4e9;font:500 12px Rajdhani,sans-serif;line-height:1.45}
+#page-assistant .primoris-chat-card .card-meta{margin-top:9px;color:#67d9ff;font-size:10px;letter-spacing:.08em}
+@keyframes primorisCardIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+body.primoris-voice-mode-open #page-assistant .primoris-chat-cards{display:none!important}
+@media(max-width:600px){#page-assistant .primoris-chat-cards{gap:8px;padding:8px 5px 12px}#page-assistant .primoris-chat-card{flex:1 1 145px;padding:11px;max-width:none}#page-assistant .primoris-chat-card.featured{flex:0 1 390px;width:90%;max-width:390px;padding:10px 12px}#page-assistant .primoris-chat-card.featured small{font-size:8px;margin-bottom:4px}#page-assistant .primoris-chat-card.featured strong{font-size:14px;margin-bottom:3px}#page-assistant .primoris-chat-card.featured p{font-size:11px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#page-assistant .primoris-chat-card.featured .card-meta{margin-top:5px;font-size:9px}}
+/* Interface limpa: conversa sem balões, histórico ou textos auxiliares. */
+#page-assistant .ai-identity h2,#page-assistant .ai-identity p,#page-assistant .ai-eyebrow,#page-assistant .ai-suggestions,#page-assistant #chat,#page-assistant #voiceStatus,#page-assistant .ai-clear-btn,#page-assistant .ai-composer-meta{display:none!important}
+#page-assistant .ai-topbar{min-height:54px}
+#page-assistant .ai-conversation{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#page-assistant .primoris-ai-eye{margin:18px auto 26px}
+#page-assistant .ai-shell{gap:12px}
 .ai-suggestions{display:flex;gap:8px;flex-wrap:wrap;padding:18px 0 8px}.ai-suggestions button{border:1px solid rgba(255,255,255,.075);background:#0c0f17;color:#aeb7cc;border-radius:20px;padding:8px 12px;font-size:11px}.ai-suggestions button:hover{color:#fff;border-color:rgba(97,231,255,.25);background:#101722}
-.ai-conversation{position:relative;flex:1;min-height:360px;display:flex;flex-direction:column;margin-top:8px;padding:20px 4px 10px;overflow:auto}.ai-conversation:has(#chat:empty)::after{content:'Pergunte, peça ou conte o que precisa.\A O ORION está pronto.';white-space:pre;display:block;margin:auto;text-align:center;color:#59647d;font-size:14px;line-height:1.8;opacity:.8}.ai-conversation > .primoris-ai-eye{position:absolute;left:50%;top:50%;width:clamp(170px,26vw,250px);margin:0;transform:translate(-50%,-52%);z-index:1;pointer-events:none}.ai-conversation > #chat{position:relative;z-index:2;margin-top:auto!important}.ai-conversation > #voiceStatus{position:relative;z-index:3;flex:0 0 auto}
+.ai-conversation{position:relative;flex:1;min-height:360px;display:flex;flex-direction:column;margin-top:8px;padding:20px 4px 10px;overflow:auto}.ai-conversation:has(#chat:empty)::after{content:'Pergunte, peça ou conte o que precisa.\A O ORION está pronto.';white-space:pre;display:block;margin:auto;text-align:center;color:#59647d;font-size:14px;line-height:1.8;opacity:.8}.ai-conversation > .primoris-ai-eye{position:absolute;left:50%;top:50%;width:clamp(270px,48vw,410px);max-width:88vw;margin:0;transform:translate(-50%,-52%);z-index:1;pointer-events:none}.ai-conversation > #chat{position:relative;z-index:2;margin-top:auto!important}.ai-conversation > #voiceStatus{position:relative;z-index:3;flex:0 0 auto}
 .primoris-ai-page #chat{width:100%;max-width:850px;margin:0 auto;padding:0 8px 20px}.primoris-ai-page #chat:empty{display:none}.primoris-ai-page .bubble{max-width:78%;border-radius:18px;padding:12px 15px;margin:8px 0;font-size:14px;line-height:1.55;box-shadow:none}.primoris-ai-page .bubble.ai{background:#10141d;border:1px solid rgba(255,255,255,.06);color:#dce2ee}.primoris-ai-page .bubble.user{margin-left:auto;background:linear-gradient(135deg,#173a43,#29203d);border:1px solid rgba(97,231,255,.12);color:#f5f7fc}
 .primoris-ai-page #voiceStatus{align-self:center;margin:6px 0 0;font-size:11px;color:#59647b;background:transparent}
 .ai-composer{width:100%;max-width:850px;margin:0 auto;padding-top:12px}.ai-composer-inner{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid rgba(255,255,255,.1);border-radius:18px;background:rgba(13,16,24,.96);box-shadow:0 16px 45px rgba(0,0,0,.28),0 0 0 1px rgba(255,255,255,.015);transition:border-color .18s,box-shadow .18s}.ai-composer-inner:focus-within{border-color:rgba(97,231,255,.28);box-shadow:0 18px 50px rgba(0,0,0,.3),0 0 0 3px rgba(97,231,255,.04)}.ai-composer input{flex:1!important;border:0!important;background:transparent!important;box-shadow:none!important;outline:none!important;height:44px;padding:0 7px!important;font-size:14px}.ai-composer input::placeholder{color:#59647b}.ai-mic,.ai-send{width:42px;height:42px;border-radius:13px;border:1px solid rgba(255,255,255,.07);display:grid;place-items:center}.ai-mic{background:rgba(255,255,255,.025);color:#9da8bd;font-size:16px}.ai-mic:hover{color:#fff;border-color:rgba(97,231,255,.25)}.ai-send{background:linear-gradient(135deg,#4ddff7,#7863ff);color:#fff;font-size:21px;font-weight:800;border:0;box-shadow:0 6px 18px rgba(97,120,255,.22)}.ai-send:hover{transform:translateY(-1px)}.ai-composer-meta{display:flex;justify-content:space-between;gap:12px;padding:8px 6px;color:#505a70;font-size:10px}
@@ -742,10 +760,22 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 @media(max-width:900px){.main{padding:18px 16px 92px}}
 @media(max-width:600px){.main{padding:15px 12px 88px}}
 </style>
+<style id="primoris-chat-center-panel-css">
+#page-assistant .primoris-chat-center-panel{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:76%;height:78px;min-height:78px;max-height:78px;overflow:hidden;padding:7px 11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;border:1px solid rgba(91,205,255,.76);border-radius:11px;background:linear-gradient(145deg,rgba(3,35,83,.91),rgba(4,15,48,.95));box-shadow:0 0 18px rgba(28,163,255,.38),inset 0 0 18px rgba(20,115,255,.2);backdrop-filter:blur(8px);pointer-events:auto}
+#page-assistant .primoris-chat-center-panel small{font:700 8px Orbitron,sans-serif;letter-spacing:.2em;color:#7ceaff;flex:0 0 auto}
+#page-assistant .primoris-chat-center-panel strong{display:none}
+#page-assistant .primoris-chat-center-panel span{display:block;width:100%;max-height:49px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y!important;-webkit-overflow-scrolling:touch;user-select:text;white-space:pre-wrap;overflow-wrap:anywhere;font:600 10px Rajdhani,sans-serif;line-height:1.25;letter-spacing:.015em;color:#d4eaff;scrollbar-width:thin;pointer-events:auto}
+#page-assistant .primoris-ai-eye.speaking .primoris-chat-center-panel{box-shadow:0 0 24px rgba(28,163,255,.55),inset 0 0 22px rgba(20,115,255,.24)}
+body.primoris-voice-mode-open #page-assistant .primoris-chat-center-panel{opacity:0}
+@media(max-width:600px){#page-assistant .primoris-chat-center-panel{width:79%;height:72px;min-height:72px;max-height:72px;padding:7px 8px;gap:3px}#page-assistant .primoris-chat-center-panel small{font-size:7px}#page-assistant .primoris-chat-center-panel span{max-height:47px;font-size:9px;line-height:1.2}}
+</style>
 <style id="primoris-ai-eye-v1">
 /* Identidade visual: Olho digital do ORION */
-.primoris-ai-eye{position:relative;width:clamp(170px,28vw,290px);aspect-ratio:1/1;margin:0 auto 22px;display:grid;place-items:center;filter:drop-shadow(0 0 28px rgba(84,232,255,.16));}
-.primoris-ai-eye .eye-core{position:relative;width:46%;height:46%;border-radius:50%;background:radial-gradient(circle,#f8ffff 0 4%,#54e8ff 9%,#3d63ff 28%,#8e3cff 52%,#12052d 76%,#04040d 100%);box-shadow:0 0 18px rgba(84,232,255,.95),0 0 48px rgba(154,108,255,.65),inset 0 0 22px rgba(255,79,216,.45);z-index:3;animation:primorisEyePulse 2.6s ease-in-out infinite}
+.primoris-ai-eye{position:relative;width:clamp(270px,44vw,410px);max-width:88vw;aspect-ratio:1/1;margin:0 auto 22px;display:grid;place-items:center;filter:drop-shadow(0 0 28px rgba(84,232,255,.16));}
+.primoris-ai-eye.speaking{filter:drop-shadow(0 0 22px rgba(50,220,255,.42))}
+.primoris-ai-eye.speaking #primorisMainEyeParticles{filter:drop-shadow(0 0 16px rgba(39,210,255,.62))}
+.primoris-ai-eye .eye-core{display:none}.primoris-ai-eye #primorisMainEyeParticles{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:3;overflow:visible;filter:drop-shadow(0 0 12px rgba(39,170,255,.5))}
+.primoris-ai-eye #primorisMainEyeParticles{inset:-12%;width:124%;height:124%;max-width:none;max-height:none}
 .primoris-ai-eye .eye-ring{position:absolute;border-radius:50%;border:1px solid rgba(84,232,255,.55);box-shadow:0 0 18px rgba(84,232,255,.18),inset 0 0 18px rgba(154,108,255,.08)}
 .primoris-ai-eye .r1{inset:17%;border-color:rgba(255,79,216,.42);animation:primorisEyeSpin 7s linear infinite}
 .primoris-ai-eye .r2{inset:6%;border-style:dashed;border-color:rgba(84,232,255,.48);animation:primorisEyeSpinReverse 11s linear infinite}
@@ -757,7 +787,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 
 @keyframes primorisEyeSpin{to{transform:rotate(360deg)}}
 @keyframes primorisEyeSpinReverse{to{transform:rotate(-360deg)}}
 @keyframes primorisEyePulseRing{0%,100%{transform:scale(.97);opacity:.45}50%{transform:scale(1.04);opacity:.9}}
-@media(max-width:600px){.primoris-ai-eye{width:190px;margin-bottom:15px}}
+@media(max-width:600px){.primoris-ai-eye{width:230px;margin-bottom:15px}}
 </style>
 <style id="orion-public-chat-css">
 .public-chat-hero{display:flex;align-items:center;gap:24px;min-height:300px;padding:28px;background:
@@ -975,7 +1005,7 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
 
 <main class="main">
   <header class="top">
-    <div><div class="eyebrow">SYSTEM // ONLINE</div><div class="status"><span class="dot"></span> ORION operacional</div></div>
+    <div><div class="status"><span class="dot"></span> ORION operacional</div></div>
     <div style="text-align:right"><div id="clock" class="clock">--:--:--</div><div id="date" class="date"></div></div>
   </header>
 
@@ -994,7 +1024,7 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
   </div>
 
   <div class="dash-status-row">
-    <div><i></i><span>ORION ONLINE</span></div>
+    
     <div><i></i><span>PWA ATIVO</span></div>
     <div><i></i><span>GOOGLE CONECTADO</span></div>
     <div class="dash-time"><span id="dashboardGreeting">HOJE</span><strong id="dashboardClock">--:--</strong></div>
@@ -1097,7 +1127,7 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
       </div>
       <div class="ai-top-actions">
         <button class="ai-icon-btn" type="button" onclick="showPage('image-lab')" title="Adicionar foto">⌁</button>
-        <button class="ai-voice-btn" type="button" onclick="togglePrimorisVoiceMode()"><span>●</span> Modo voz</button>
+        
         <button class="ai-clear-btn" type="button" onclick="clearChat()">Limpar</button>
       </div>
     </div>
@@ -1113,9 +1143,10 @@ background:radial-gradient(circle,rgba(84,232,255,.2),rgba(154,108,255,.08) 42%,
       <div class="primoris-ai-eye" aria-label="ORION AI">
   <div class="eye-ray"></div><div class="eye-ray ray2"></div><div class="eye-ray ray3"></div><div class="eye-ray ray4"></div><div class="eye-ray ray5"></div><div class="eye-ray ray6"></div>
   <div class="eye-ring r3"></div><div class="eye-ring r2"></div><div class="eye-ring r1"></div>
-  <div class="eye-core"></div><div class="eye-label">ORION AI</div>
+  <canvas id="primorisMainEyeParticles" aria-label="Núcleo orgânico animado do ORION"></canvas><div class="primoris-chat-center-panel" id="primorisChatCenterPanel"><small>ORION AI · CHAT</small><strong id="primorisSpeakingStatusTitle">PRONTO PARA AJUDAR</strong><span id="primorisSpeakingStatusDetail">AGUARDANDO SUA MENSAGEM</span></div><div class="eye-label">ORION AI</div>
 </div>
       <div id="chat" class="chat"></div>
+      <div id="primorisChatCards" class="primoris-chat-cards" aria-live="polite"></div>
       <div id="voiceStatus" class="voice-status">🎙️ Microfone pronto</div>
     </div>
 
@@ -1885,16 +1916,20 @@ function parseLocalAppointment(q){
   return {title,date};
 }
 async function createLocalAppointment(parsed){
+  updatePrimorisChatStatus('agenda','action');
+  setPrimorisOrbStatus('VALIDANDO COMPROMISSO','CONFERINDO DATA, HORÁRIO E TÍTULO');
   const blocked=requireSkill('agenda');
   if(blocked)return {error:blocked};
   const start=parsed.date,end=new Date(start);end.setHours(end.getHours()+1);
   const id=window.crypto?.randomUUID?crypto.randomUUID():`ev-${Date.now()}`;
   const event={id,title:parsed.title,date:start.toISOString(),description:'Criado pelo assistente ORION',source:'local'};
   try{
+    setPrimorisOrbStatus('SINCRONIZANDO A AGENDA','ENVIANDO O EVENTO PARA O CALENDÁRIO');
     const r=await fetch('/api/calendar/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({summary:event.title,description:event.description,start:start.toISOString(),end:end.toISOString()})});
     if(r.ok){const j=await r.json();event.id=j.event?.id||j.id||event.id;event.source='google';}
     else if(r.status!==401){const j=await r.json().catch(()=>({}));return {error:j.message||'O servidor não confirmou a criação do compromisso.'};}
   }catch(err){if(!navigator.onLine)return {error:'Sem conexão: não consegui confirmar o compromisso.'};}
+  setPrimorisOrbStatus('SALVANDO COMPROMISSO','ATUALIZANDO A AGENDA DO PRIMORIS');
   data.events.push(event);save();renderAgenda();render();
   return {message:event.source==='google'?`Compromisso “${event.title}” criado no Google Calendar para ${start.toLocaleString('pt-BR')}.`:`Compromisso “${event.title}” salvo na agenda local para ${start.toLocaleString('pt-BR')}. Conecte o Google Calendar para sincronizar.`};
 }
@@ -1969,6 +2004,7 @@ function buildAIContext(){
   };
 }
 async function requestAIAction(q){
+  setPrimorisOrbStatus('INTERPRETANDO COMANDO','IDENTIFICANDO A AÇÃO SOLICITADA');
   const assistantBlocked=requireSkill('assistant');
   if(assistantBlocked)return {clarification:assistantBlocked};
   const requestedSkill=skillForAIRequest(q);
@@ -1980,14 +2016,18 @@ async function requestAIAction(q){
   if(financeLocal)return financeLocal;
   const whatsappLocal=handleWhatsAppChatRequest(q);
   if(whatsappLocal)return {type:'local_message',message:whatsappLocal};
+  setPrimorisOrbStatus('ANALISANDO A SOLICITAÇÃO','CONSULTANDO A INTELIGÊNCIA ARTIFICIAL');
   const r=await fetch('/api/ai/action',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,provider:getAIProvider(),context:buildAIContext(),currentDate:new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})})});
   const j=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(j.details||j.error||'Não foi possível interpretar o comando.');
-  if(j.clarification&&!j.action)return {clarification:j.clarification};
+  if(j.clarification&&!j.action){setPrimorisOrbStatus('PRECISO DE UM DETALHE','AGUARDANDO UMA INFORMAÇÃO SUA');return {clarification:j.clarification};}
+  if(j.action)setPrimorisOrbStatus('AÇÃO IDENTIFICADA','PREPARANDO A EXECUÇÃO');
   return j.action||null;
 }
 async function applyAIAction(a){
   if(!a||!a.type)return null;
+  const actionStages={task:['CRIANDO TAREFA','REGISTRANDO SUA NOVA TAREFA'],delete_task:['ATUALIZANDO TAREFAS','LOCALIZANDO A TAREFA SOLICITADA'],reminder:['CONFIGURANDO LEMBRETE','PREPARANDO DATA E NOTIFICAÇÃO'],study:['ATUALIZANDO ESTUDOS','ORGANIZANDO O CONTEÚDO DE ESTUDO'],note:['SALVANDO MEMÓRIA','REGISTRANDO A INFORMAÇÃO'],finance_local:['ATUALIZANDO FINANÇAS','VALIDANDO VALOR E CATEGORIA'],expense:['ATUALIZANDO FINANÇAS','REGISTRANDO A MOVIMENTAÇÃO'],event:['CRIANDO COMPROMISSO','PREPARANDO O EVENTO NA AGENDA'],local_message:['PREPARANDO WHATSAPP','CONFERINDO CONTATO E MENSAGEM'],opportunity:['SALVANDO OPORTUNIDADE','REGISTRANDO OS DADOS']};
+  const stage=actionStages[a.type];if(stage)setPrimorisOrbStatus(stage[0],stage[1]);
   const actionSkill={
     study:'study',opportunity:'search',delete_opportunity:'search',delete_task:'tasks',
     note:'memory',task:'tasks',reminder:'taskAgent',finance_local:'finance',expense:'finance',
@@ -2074,22 +2114,53 @@ async function applyAIAction(a){
   return null;
 }
 
+function updatePrimorisChatStatus(question,phase){
+ if(primorisVoiceModeActive)return;
+ const q=String(question||'').toLocaleLowerCase('pt-BR');
+ let area='sua solicitação';
+ let detail='com base no que você escreveu';
+ if(/agenda|calend|compromisso|evento|reuni[aã]o/.test(q)){area='sua agenda';detail='organizando as informações de agenda disponíveis';}
+ else if(/tarefa|pendente|lembrete|prazo/.test(q)){area='suas tarefas';detail='verificando as tarefas registradas';}
+ else if(/finan|gasto|despesa|saldo|entrada|dinheiro/.test(q)){area='suas finanças';detail='analisando os registros financeiros disponíveis';}
+ else if(/estud|matéria|materia|prova|exercício/.test(q)){area='seus estudos';detail='organizando o material de estudo disponível';}
+ else if(/mem[oó]ria|lembrar|prefer[eê]ncia/.test(q)){area='sua memória';detail='procurando informações salvas relacionadas';}
+ else if(/notícia|noticia/.test(q)){area='as notícias';detail='verificando as notícias disponíveis';}
+ else if(/whats|zap|mensagem/.test(q)){area='o pedido de mensagem';detail='verificando os dados necessários para continuar';}
+ else if(/clima|tempo|previs[aã]o/.test(q)){area='a previsão do tempo';detail='preparando a consulta de previsão';}
+ const stages={
+  received:['MENSAGEM RECEBIDA','LENDO SUA SOLICITAÇÃO'],
+  understand:['INTERPRETANDO O PEDIDO','IDENTIFICANDO O QUE VOCÊ PRECISA'],
+  context:['REUNINDO CONTEXTO',''+detail.toUpperCase()],
+  local:['CONSULTANDO '+area.toUpperCase(),'USANDO AS INFORMAÇÕES DISPONÍVEIS'],
+  action:['VALIDANDO A SOLICITAÇÃO','CONFERINDO OS DADOS ANTES DE AGIR'],
+  ai:['PREPARANDO A RESPOSTA','CONSULTANDO A INTELIGÊNCIA ARTIFICIAL'],
+  compose:['ORGANIZANDO A RESPOSTA','SELECIONANDO AS INFORMAÇÕES MAIS ÚTEIS'],
+  done:['RESPOSTA PRONTA','ANÁLISE CONCLUÍDA'],
+  error:['NÃO FOI POSSÍVEL CONCLUIR','EXIBINDO O MOTIVO DO PROBLEMA']
+ };
+ const current=stages[phase]||stages.understand;
+ setPrimorisOrbStatus(current[0],current[1]);
+}
 $('chatForm').onsubmit=async e=>{
   e.preventDefault();const q=$('chatInput').value.trim();if(!q)return;
+  updatePrimorisChatStatus(q,'received');
   addChat(q,'user');$('chatInput').value='';
   addChat('Processando...','ai');const placeholder=$('chat').lastElementChild;
+    updatePrimorisChatStatus(q,'understand');
   try{
     const whatsappIntent=/\bwhats\s?app\b|\bzap\b|\b(?:mande|manda|envie|envia|enviar|avise|avisa|dispare|escreva|escreve)\s+(?:uma\s+)?(?:mensagem|msg|texto)\s+(?:para|pra|pro|no|pelo)\b/i.test(q);
     if(whatsappIntent){
       const blocked=requireSkill('whatsapp');
       if(blocked){placeholder.textContent=blocked;placeholder.className='bubble ai';speakText(blocked);return;}
     }
+    if(whatsappIntent)updatePrimorisChatStatus(q,'action');
     const whatsappResult=handleWhatsAppChatRequest(q);
     if(whatsappResult){placeholder.textContent=whatsappResult;placeholder.className='bubble ai';speakText(whatsappResult);return;}
 
     // Finanças têm prioridade e são processadas localmente antes da IA.
     // Assim comandos como "registre uma entrada de dez reais" não dependem
     // do provedor de IA nem de isPotentialActionRequest().
+    if(/finan|gasto|despesa|saldo|entrada|dinheiro/i.test(q))updatePrimorisChatStatus(q,'local');
     const directFinance=parseLocalFinanceAction(q);
     if(directFinance){
       const blocked=requireSkill('finance');
@@ -2111,6 +2182,7 @@ $('chatForm').onsubmit=async e=>{
     const actionQuery=pending?`${pending.original} ${q}`:q;
     if(pending){delete data.pendingAppointment;save();}
     if(pending||isPotentialActionRequest(q)){
+      updatePrimorisChatStatus(q,'action');
       // Compromissos explícitos são interpretados localmente primeiro:
       // não dependem de uma resposta do Gemini para reconhecer data e horário.
       const parsed=parseLocalAppointment(actionQuery);
@@ -2132,14 +2204,18 @@ $('chatForm').onsubmit=async e=>{
       }
       if(interpreted){const result=await applyAIAction(interpreted);if(result){placeholder.textContent=result;placeholder.className='bubble ai';speakText(result);return;}}
     }
+    updatePrimorisChatStatus(q,'context');
     const devResult=await handleDeveloperRequest(q);if(devResult){placeholder.textContent=devResult;placeholder.className='bubble ai';speakText(devResult);return;}
     const action=await handleNaturalAction(q);if(action){placeholder.textContent=action;placeholder.className='bubble ai';speakText(action);return;}
+    updatePrimorisChatStatus(q,'context');
+    setPrimorisOrbStatus('REUNINDO INFORMAÇÕES','SELECIONANDO O CONTEXTO RELEVANTE');
     const context=buildAIContext();
     const selectedProvider=getAIProvider();
     const controller=new AbortController();
     const aiTimeout=setTimeout(()=>controller.abort(),35000);
     let r;
     try{
+      updatePrimorisChatStatus(q,'ai');
       r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',signal:controller.signal,body:JSON.stringify({message:q,context,provider:selectedProvider})});
     }finally{clearTimeout(aiTimeout);}
     const j=await r.json().catch(()=>({}));
@@ -2149,15 +2225,30 @@ $('chatForm').onsubmit=async e=>{
       throw new Error(providerName+' · '+detail+(j.model?' · modelo: '+j.model:''));
     }
     if(!j.text)throw new Error(aiProviderLabel(j.provider||selectedProvider)+' não retornou texto. Verifique o teste de IA nas Configurações.');
-    placeholder.textContent=j.text;placeholder.className='bubble ai';speakText(j.text);
+    setPrimorisOrbStatus('ORGANIZANDO A RESPOSTA','PREPARANDO O RETORNO PARA VOCÊ');
+    updatePrimorisChatStatus(q,'compose');
+    placeholder.textContent=j.text;placeholder.className='bubble ai';updatePrimorisChatStatus(q,'done');speakText(j.text);
   }catch(err){
     const message=err?.name==='AbortError'?'A IA demorou mais de 35 segundos para responder.':(err?.message||'Falha desconhecida ao chamar a IA.');
     const visible=isPotentialActionRequest(q)?'Não consegui concluir esse comando. Nenhuma alteração foi feita. Detalhe: '+message:'Não consegui obter resposta da IA. Detalhe: '+message;
-    placeholder.textContent=visible;placeholder.className='bubble ai';speakText(visible);console.error('ORION AI:',err);
+    placeholder.textContent=visible;placeholder.className='bubble ai';updatePrimorisChatStatus(q,'error');speakText(visible);console.error('ORION AI:',err);
   }
 };
+function renderPrimorisChatCards(question,answer){
+ const root=document.getElementById('primorisChatCards');
+ if(root)root.innerHTML='';
+ const text=String(answer||'').trim();
+ if(text)setPrimorisOrbStatus('RESPOSTA DO ORION',text);
+}
+(function initPrimorisChatCards(){
+ const chat=document.getElementById('chat');if(!chat||chat.dataset.cardsObserver)return;
+ chat.dataset.cardsObserver='1';
+ let lastQuestion='';
+ const capture=()=>{const bubbles=[...chat.querySelectorAll('.bubble')];const user=[...bubbles].reverse().find(x=>x.classList.contains('user'));const ai=[...bubbles].reverse().find(x=>x.classList.contains('ai'));if(user)lastQuestion=user.innerText||user.textContent||'';if(ai){const answer=ai.innerText||ai.textContent||'';if(answer&&answer!=='Processando...'){renderPrimorisChatCards(lastQuestion,answer)}}};
+ new MutationObserver(capture).observe(chat,{childList:true,subtree:true,characterData:true});
+})();
 function addChat(t,c){const avatar=c==='ai'?'<img class="primoris-avatar" src="/primoris-avatar.svg" alt="ORION">':'';$('chat').insertAdjacentHTML('beforeend',`<div class="bubble ${c} ${c==='ai'?'ai-bubble':''}">${avatar}<span class="bubble-text">${escapeHtml(t)}</span></div>`);$('chat').scrollTop=$('chat').scrollHeight}
-function clearChat(){$('chat').innerHTML='<div class="bubble ai ai-bubble"><img class="primoris-avatar" src="/primoris-avatar.svg" alt="ORION"><span class="bubble-text">Olá, Anthony. ORION online. Pode falar.</span></div>'}
+function clearChat(){$('chat').innerHTML=''}
 function localAI(q){
   const t=q.toLowerCase();
   if(/oi|olá|ola|bom dia|boa tarde|boa noite/.test(t))return 'Olá, Anthony. ORION online e pronto para ajudar.';
@@ -2986,14 +3077,126 @@ function testSelectedVoice(){
   const status=document.getElementById('voiceSettingsStatus');
   if(status)status.textContent='Testando: '+v.name;
 }
+/* Esfera orgânica de filamentos, recuperada do visual anterior que reagia durante a fala. */
+let primorisOrbCanvasFrame=0,primorisOrbCanvasReady=false,primorisOrbAudioLevel=0,primorisOrbPulse=0;
+function initPrimorisSpeakingParticles(){
+ const canvas=document.getElementById('primorisSpeakingParticles');
+ if(!canvas||primorisOrbCanvasReady)return;
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ primorisOrbCanvasReady=true;
+ let w=0,h=0,t=0,level=0;
+ const resize=()=>{const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);w=rect.width;h=rect.height;canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));ctx.setTransform(dpr,0,0,dpr,0,0)};
+ if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);
+ resize();
+ const draw=()=>{
+  primorisOrbCanvasFrame=requestAnimationFrame(draw);
+  t+=.012;
+  const overlay=document.getElementById('primorisSpeakingOverlay');
+  const active=!!overlay?.classList.contains('active');
+  const target=active?Math.max(.16,Math.min(1,.20+primorisOrbAudioLevel*1.05+primorisOrbPulse*.28)):.025;
+  level+=(target-level)*.08;primorisOrbPulse*=.90;
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2,cy=h/2,unit=Math.min(w,h);
+  for(let ring=0;ring<7;ring++){
+   ctx.beginPath();
+   const base=unit*(.235+ring*.018);
+   const phase=t*(ring%2?.72:-.58)+ring*.83;
+   for(let i=0;i<=240;i++){
+    const a=i/240*Math.PI*2;
+    const wave=Math.sin(a*3+phase)*(.025+level*.052)+Math.sin(a*5-phase*1.3)*(.014+level*.038)+Math.cos(a*2+phase*.7)*(.018+level*.018);
+    const r=base*(1+wave);
+    const tilt=.72+Math.sin(phase*.35)*.055;
+    const x=cx+Math.cos(a+phase*.12)*r,y=cy+Math.sin(a+phase*.12)*r*tilt;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   ctx.closePath();
+   ctx.strokeStyle='rgba(65,'+(164+ring*10)+',255,'+(.19+level*.65-ring*.012)+')';
+   ctx.lineWidth=ring%3===0?1.55:.9;ctx.shadowBlur=ring%2?10:18;ctx.shadowColor='#27aaff';ctx.stroke();
+  }
+  ctx.shadowBlur=0;
+  for(let i=0;i<42;i++){
+   const a=i/42*Math.PI*2+t*(i%2?.105:-.075),r=unit*(.285+Math.sin(t*.8+i*1.7)*.012)+level*unit*.025;
+   const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r*.76;
+   ctx.beginPath();ctx.arc(x,y,i%6===0?1.6:.85,0,Math.PI*2);
+   ctx.fillStyle='rgba(145,224,255,'+(.2+level*.8)+')';ctx.fill();
+  }
+ };
+ draw();
+}
+initPrimorisSpeakingParticles();
+function initPrimorisMainEyeParticles(){
+ const canvas=document.getElementById('primorisMainEyeParticles');if(!canvas)return;
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ let w=0,h=0,t=0,level=0;
+ const resize=()=>{const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);w=rect.width;h=rect.height;canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));ctx.setTransform(dpr,0,0,dpr,0,0)};
+ if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);else window.addEventListener('resize',resize);
+ resize();
+ const draw=()=>{
+  requestAnimationFrame(draw);
+  const active=!!window.__primorisSpeakingActive;
+  const audioLevel=Math.max(0,Math.min(1,primorisOrbAudioLevel||0));
+  const speechPulse=Math.max(0,Math.min(1,primorisOrbPulse||0));
+  const voiceEnergy=Math.max(audioLevel*.68,speechPulse*.58);
+  t+=.018+voiceEnergy*.045;
+  const target=active?Math.min(.72,voiceEnergy*.82):.012;
+  level+=(target-level)*(active?.22:.075);
+  primorisOrbPulse*=.94;
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2,cy=h/2,unit=Math.min(w,h);
+  const beat=active?(1+level*.055+speechPulse*.018):1;
+  ctx.save();
+  ctx.globalCompositeOperation='screen';
+  // Filamentos orbitais irregulares, com centro vazado como na referência.
+  for(let ring=0;ring<8;ring++){
+   const orbit=ring/8,base=unit*(.414+orbit*.0816)*beat;
+   const rotation=t*(.78+ring*.055)+ring*1.13+voiceEnergy*.18;
+   const phase=t*(.78+ring*.035)+ring*1.71+voiceEnergy*.42;
+   ctx.beginPath();
+   for(let i=0;i<=360;i++){
+    const a=i/360*Math.PI*2;
+    const wave=Math.sin(a*2+phase)*(.035+level*.075)+Math.sin(a*3-phase*1.3)*(.022+level*.055)+Math.cos(a*5+phase*.7)*(.016+level*.035);
+    const radius=base*(1+wave),ex=Math.cos(a)*radius,ey=Math.sin(a)*radius*.82;
+    const x=cx+ex*Math.cos(rotation)-ey*Math.sin(rotation);
+    const y=cy+ex*Math.sin(rotation)+ey*Math.cos(rotation);
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   ctx.closePath();
+   ctx.strokeStyle='rgba(55,185,255,'+(.28+level*.24+(ring%3)*.035)+')';
+   ctx.lineWidth=ring%3===0?1.85:1.3;
+   ctx.shadowBlur=12+level*10;ctx.shadowColor='#26baff';ctx.stroke();
+   ctx.shadowBlur=0;ctx.strokeStyle='rgba(150,235,255,'+(.22+level*.18)+')';
+   ctx.lineWidth=.55;ctx.stroke();
+  }
+  // Halo discreto, mantendo o centro livre para o texto de status.
+  const halo=ctx.createRadialGradient(cx,cy,unit*.035,cx,cy,unit*.24);
+  halo.addColorStop(0,'rgba(30,145,255,0)');
+  halo.addColorStop(.72,'rgba(35,150,255,.025)');
+  halo.addColorStop(1,'rgba(35,150,255,0)');
+  ctx.fillStyle=halo;ctx.beginPath();ctx.arc(cx,cy,unit*.24,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+ };
+ draw();
+}
+initPrimorisMainEyeParticles();
+function setPrimorisOrbStatus(title,detail){
+ const heading=document.getElementById("primorisSpeakingStatusTitle");
+ const sub=document.getElementById("primorisSpeakingStatusDetail");
+ if(heading)heading.textContent=String(title||"PRIMORIS");
+ if(sub)sub.textContent=String(detail||"");
+}
 function setSpeakingOrb(active,pulse){
+ window.__primorisSpeakingActive=!!active;
+ if(active && primorisVoiceModeActive)setPrimorisOrbStatus("Respondendo","GERANDO RESPOSTA");
+ const mainEye=document.querySelector('.primoris-ai-eye');
+ if(mainEye)mainEye.classList.toggle('speaking',!!active);
  const overlay=document.getElementById('primorisSpeakingOverlay'),orb=document.getElementById('primorisSpeakingOrb');
  if(!overlay||!orb)return;
  const shouldShow=!!active && !!primorisVoiceModeActive;
  overlay.classList.toggle('active',shouldShow);
  overlay.setAttribute('aria-hidden',shouldShow?'false':'true');
  if(shouldShow){
-   orb.style.transform='scale('+(pulse?'1.13':'1')+')';
+   primorisOrbPulse=Math.max(primorisOrbPulse,pulse?1:.35);
+   orb.style.transform='scale('+(pulse?'1.04':'1')+')';
    clearTimeout(window.__primorisOrbTimer);
    window.__primorisOrbTimer=setTimeout(()=>{if(overlay.classList.contains('active'))orb.style.transform='scale(1)'},150);
  }else{
@@ -3017,7 +3220,7 @@ function speakText(text){
    u.lang=v?.lang||'pt-BR';u.rate=s.rate;u.pitch=s.pitch;u.volume=s.volume;
    if(v)u.voice=v;
    u.onstart=()=>setSpeakingOrb(true,false);
-   u.onboundary=()=>setSpeakingOrb(true,true);
+   u.onboundary=()=>{primorisOrbPulse=1;setSpeakingOrb(true,true)};
    u.onend=()=>setSpeakingOrb(false);
    u.onerror=()=>setSpeakingOrb(false);
    window.speechSynthesis.resume();
@@ -3086,7 +3289,52 @@ function isPrimorisInstalled(){
   return window.matchMedia?.('(display-mode: standalone)').matches||!!window.navigator.standalone;
 }
 
-/* Voz mais natural: divide respostas longas em blocos curtos e mantém os controles já salvos. */
+/* Visualizador real: a esfera acompanha o volume do áudio que está sendo reproduzido. */
+let primorisOrbFrame=0, primorisAudioContext=null, primorisAudioSource=null, primorisAudioAnalyser=null;
+function stopPrimorisAudioVisualizer(){
+  if(primorisOrbFrame)cancelAnimationFrame(primorisOrbFrame);
+  primorisOrbFrame=0;
+  primorisOrbAudioLevel=0;
+  const orb=document.getElementById('primorisSpeakingOrb');
+  if(orb){orb.style.transform='scale(1)';orb.style.filter='';}
+  try{primorisAudioSource?.disconnect()}catch(e){}
+  primorisAudioSource=null;primorisAudioAnalyser=null;
+  if(primorisAudioContext){try{primorisAudioContext.close()}catch(e){}primorisAudioContext=null;}
+}
+function startPrimorisAudioVisualizer(audio){
+  stopPrimorisAudioVisualizer();
+  const orb=document.getElementById('primorisSpeakingOrb');
+  if(!orb)return;
+  try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)return;
+    primorisAudioContext=new AudioCtx();
+    primorisAudioAnalyser=primorisAudioContext.createAnalyser();
+    primorisAudioAnalyser.fftSize=256;
+    primorisAudioAnalyser.smoothingTimeConstant=.78;
+    primorisAudioSource=primorisAudioContext.createMediaElementSource(audio);
+    primorisAudioSource.connect(primorisAudioAnalyser);
+    primorisAudioAnalyser.connect(primorisAudioContext.destination);
+    const data=new Uint8Array(primorisAudioAnalyser.frequencyBinCount);
+    const animate=()=>{
+      if(!primorisAudioAnalyser||audio.paused||audio.ended){stopPrimorisAudioVisualizer();return;}
+      const timeData=new Uint8Array(primorisAudioAnalyser.fftSize);
+      primorisAudioAnalyser.getByteTimeDomainData(timeData);
+      let sumSquares=0,peak=0;
+      for(let i=0;i<timeData.length;i++){const sample=(timeData[i]-128)/128;sumSquares+=sample*sample;peak=Math.max(peak,Math.abs(sample));}
+      const rms=Math.sqrt(sumSquares/timeData.length);
+      // Intensidade da voz: combina volume médio (RMS) e picos, sem separar frequências.
+      const level=Math.min(1,Math.max(0,(rms-.006)*6.2,peak*.48));
+      primorisOrbAudioLevel=primorisOrbAudioLevel*.38+level*.62;
+      const pulse=1.005+primorisOrbAudioLevel*.32;
+      orb.style.transform='scale('+pulse.toFixed(3)+')';
+      orb.style.filter='brightness('+(1+primorisOrbAudioLevel*.72).toFixed(2)+') drop-shadow(0 0 '+Math.round(22+primorisOrbAudioLevel*68)+'px rgba(84,225,255,.9))';
+      primorisOrbFrame=requestAnimationFrame(animate);
+    };
+    primorisAudioContext.resume().then(()=>{primorisOrbFrame=requestAnimationFrame(animate)}).catch(()=>{});
+  }catch(e){console.warn('Visualizador de áudio:',e);stopPrimorisAudioVisualizer();}
+}
+/* Voz principal pelo serviço configurado no servidor. */
 async function speakWithElevenLabs(clean, voiceModeState){
   try{
     if(voiceModeState?.pauseRecognition&&primorisVoiceModeActive&&voiceListening){
@@ -3098,7 +3346,9 @@ async function speakWithElevenLabs(clean, voiceModeState){
     const status=document.getElementById('voiceSettingsStatus');
     const voiceStatus=document.getElementById('voiceStatus');
     if(status)status.textContent='ORION gerando voz...';
+    if(primorisVoiceModeActive)setPrimorisOrbStatus('Analisando pedido','PREPARANDO RESPOSTA');
     if(voiceStatus){voiceStatus.textContent='🔊 ORION falando...';voiceStatus.classList.add('voice-speaking')}
+    if(primorisVoiceModeActive)setPrimorisOrbStatus('Respondendo','SÍNTESE DE VOZ ATIVA');
     if(overlay&&primorisVoiceModeActive){overlay.classList.add('active');overlay.setAttribute('aria-hidden','false')}
     if(orb)orb.style.transform='scale(1.12)';
     const r=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:clean})});
@@ -3115,6 +3365,8 @@ async function speakWithElevenLabs(clean, voiceModeState){
     const audio=new Audio(url);
     window.__primorisElevenAudio=audio;
     audio.onended=()=>{
+      setSpeakingOrb(false);
+      stopPrimorisAudioVisualizer();
       URL.revokeObjectURL(url);window.__primorisElevenAudio=null;
       if(overlay&&!primorisVoiceModeActive){overlay.classList.remove('active');overlay.setAttribute('aria-hidden','true')}
       if(orb){orb.style.transform='scale(1)';orb.style.filter=''}
@@ -3126,14 +3378,20 @@ async function speakWithElevenLabs(clean, voiceModeState){
       }
     };
     audio.onerror=()=>{
-      const msg='O navegador não conseguiu reproduzir o áudio da ElevenLabs.';
+      setSpeakingOrb(false);
+      stopPrimorisAudioVisualizer();
+      const msg='O navegador não conseguiu reproduzir o áudio do serviço de voz configurado.';
       console.warn('ElevenLabs audio:',msg);
       const status=document.getElementById('voiceSettingsStatus');
       if(status)status.textContent=msg;
     };
     await audio.play();
+    setSpeakingOrb(true,false);
+    startPrimorisAudioVisualizer(audio);
     return true;
   }catch(e){
+    setSpeakingOrb(false);
+    stopPrimorisAudioVisualizer();
     const message=String(e?.message||e||'Falha desconhecida');
     console.warn('ElevenLabs TTS:',message);
     const status=document.getElementById('voiceSettingsStatus');
@@ -3147,20 +3405,18 @@ window.speakText=function(text){
   const clean=String(text).replace(/https?:\/\/\S+/g,'').replace(/[*_\`~]/g,'').replace(/#{1,6}\s+/g,'').replace(/\s+/g,' ').trim();
   if(!clean)return;
   if(window.__primorisElevenAudio){try{window.__primorisElevenAudio.pause();window.__primorisElevenAudio.currentTime=0}catch(e){}window.__primorisElevenAudio=null}
-  // ElevenLabs é a voz principal. Se o servidor/conta não estiver disponível,
-  // mantém o SpeechSynthesis como fallback para não deixar o ORION mudo.
+  // Não troca para a voz do Chrome: se o serviço principal falhar, informa o erro.
+  if(primorisVoiceModeActive&&voiceListening){voicePausedForSpeech=true;voiceManualStop=true;voiceFinalText='';try{voiceRecognition?.stop()}catch(e){}}
   speakWithElevenLabs(clean,{pauseRecognition:true}).then(ok=>{
-    if(ok)return;
-    if(!speechSupported())return;
-    try{
-      if(primorisVoiceModeActive&&voiceListening){voicePausedForSpeech=true;voiceManualStop=true;voiceFinalText='';try{voiceRecognition?.stop()}catch(e){}}
-      const synth=window.speechSynthesis;synth.cancel();const settings=getVoiceSettings();
-      const u=new SpeechSynthesisUtterance(clean);u.lang='pt-BR';u.rate=Number.isFinite(Number(settings.rate))?Number(settings.rate):0.96;u.pitch=Number.isFinite(Number(settings.pitch))?Number(settings.pitch):0.92;u.volume=Number.isFinite(Number(settings.volume))?Number(settings.volume):1;
-      const voices=synth.getVoices()||[];const preferred=preferredVoiceFromList(settings);if(preferred&&voices.some(v=>v.name===preferred.name&&v.lang===preferred.lang))u.voice=preferred;
-      u.onstart=()=>{const status=document.getElementById('voiceSettingsStatus'),voiceStatus=document.getElementById('voiceStatus');if(status)status.textContent='ORION falando...';if(voiceStatus){voiceStatus.textContent='🔊 ORION falando...';voiceStatus.classList.add('voice-speaking')}};
-      const done=()=>{const status=document.getElementById('voiceSettingsStatus'),voiceStatus=document.getElementById('voiceStatus');if(status)status.textContent='ORION pronto';if(voiceStatus){voiceStatus.textContent='🎙️ Microfone pronto';voiceStatus.classList.remove('voice-speaking')}};
-      u.onend=done;u.onerror=done;synth.resume();synth.speak(u);
-    }catch(e){console.warn('Fallback TTS:',e)}
+    if(!ok){
+      const voiceStatus=document.getElementById('voiceStatus');
+      if(voiceStatus){voiceStatus.textContent='⚠️ Serviço de voz indisponível';voiceStatus.classList.remove('voice-speaking')}
+      if(primorisVoiceModeActive&&voicePausedForSpeech){
+        voicePausedForSpeech=false;voiceManualStop=false;
+        clearTimeout(voiceRestartTimer);
+        voiceRestartTimer=setTimeout(()=>{if(primorisVoiceModeActive&&!voiceListening){try{voiceRecognition?.start()}catch(e){}}},500);
+      }
+    }
   });
 };
 
@@ -3330,6 +3586,7 @@ function togglePrimorisVoiceMode(){
   overlay.setAttribute('aria-hidden',primorisVoiceModeActive?'false':'true');
   document.body.classList.toggle('primoris-voice-mode-open',primorisVoiceModeActive);
   if(primorisVoiceModeActive){
+    setPrimorisOrbStatus('Estou ouvindo','MICROFONE ATIVO');
     if(orb){orb.style.transform='scale(1)';orb.style.filter='';}
     const status=document.getElementById('voiceStatus');
     if(status)status.textContent='🎙️ Modo voz ativo · fale com o ORION';
@@ -3434,7 +3691,8 @@ document.addEventListener('DOMContentLoaded',()=>{
 <div id="primorisSpeakingOverlay" aria-hidden="true">
   <button class="primoris-voice-close" type="button" onclick="closePrimorisVoiceMode()">× Fechar modo voz</button>
   <div class="primoris-speaking-orb" id="primorisSpeakingOrb">
-    <div class="primoris-speaking-label">ORION<br><span>CONVERSANDO</span></div>
+    <canvas id="primorisSpeakingParticles" aria-label="Esfera animada do PRIMORIS"></canvas>
+    <div class="primoris-speaking-label" id="primorisSpeakingStatus"><small>PRIMORIS AI</small><strong id="primorisSpeakingStatusTitle">Aguardando</strong><span id="primorisSpeakingStatusDetail">SISTEMA PRONTO</span></div>
   </div>
 </div><script id="skills-real-actions">
 (function(){
@@ -3787,6 +4045,214 @@ document.addEventListener('DOMContentLoaded',function(){
   window.addEventListener('beforeunload',()=>{if(globalChatSource)globalChatSource.close();});
 })();
 </script>
+
+
+<style id="primoris-mobile-viewport-fit">
+@media(max-width:700px){
+  body:has(#page-assistant.active){overflow:hidden!important}
+  body:has(#page-assistant.active) .main{
+    height:100dvh!important;min-height:0!important;overflow:hidden!important;
+    padding:8px 10px 74px!important;box-sizing:border-box!important;
+  }
+  body:has(#page-assistant.active) #page-assistant{
+    height:calc(100dvh - 90px)!important;min-height:0!important;
+    margin:0!important;padding:0!important;overflow:hidden!important;
+  }
+  body:has(#page-assistant.active) #page-assistant .ai-shell{
+    height:100%!important;min-height:0!important;max-height:100%!important;
+    gap:6px!important;padding:0!important;
+  }
+  body:has(#page-assistant.active) #page-assistant .ai-topbar{
+    flex:0 0 54px!important;min-height:54px!important;padding:0!important;margin:0!important;
+  }
+  body:has(#page-assistant.active) #page-assistant .ai-conversation{
+    flex:1 1 auto!important;min-height:0!important;height:auto!important;
+    margin:0!important;padding:0 2px!important;overflow:hidden!important;
+  }
+  body:has(#page-assistant.active) #page-assistant .ai-composer{
+    flex:0 0 auto!important;margin:0 auto!important;padding:5px 0 0!important;
+  }
+  body:has(#page-assistant.active) #page-assistant .primoris-ai-eye{
+    top:50%!important;margin:0!important;
+  }
+  body:has(#page-assistant.active) #page-assistant .ai-composer-meta{display:none!important}
+}
+@supports not (height:100dvh){
+  @media(max-width:700px){
+    body:has(#page-assistant.active) .main{height:100vh!important}
+    body:has(#page-assistant.active) #page-assistant{height:calc(100vh - 90px)!important}
+  }
+}
+</style>
+
+<script id="primoris-wake-word-js">
+/* Ativação por voz: requer permissão de microfone e página em primeiro plano. */
+let primorisWakeEnabled=false;
+let primorisWakeMode='wake';
+let primorisWakeTriggered=false;
+let primorisWakeRestartTimer=null;
+let primorisWakePermissionRequested=false;
+let primorisWakeCommandStartedAt=0;
+
+function primorisWakeStatus(message){
+  const status=document.getElementById('voiceStatus');
+  if(status) status.textContent=message;
+  const title=document.getElementById('primorisSpeakingStatusTitle');
+  const detail=document.getElementById('primorisSpeakingStatusDetail');
+  if(title) title.textContent=message.toUpperCase();
+  if(detail) detail.textContent='COMANDO DE VOZ';
+}
+
+function primorisStartWakeRecognition(){
+  if(!primorisWakeEnabled || document.visibilityState==='hidden' || !voiceSupported()) return;
+  if(!voiceRecognition && !initVoiceRecognition()) return;
+  if(voiceListening) return;
+  clearTimeout(primorisWakeRestartTimer);
+  primorisWakeMode='wake';
+  primorisWakeTriggered=false;
+  voiceFinalText='';
+  voiceManualStop=false;
+  try{voiceRecognition.start();}
+  catch(error){
+    console.warn('PRIMORIS: não foi possível iniciar o reconhecimento.',error);
+    primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,1200);
+  }
+}
+
+function primorisBindWakeRecognition(){
+  if(!voiceRecognition && !initVoiceRecognition()) return false;
+  voiceRecognition.onresult=event=>{
+    let finalText='',interimText='';
+    for(let i=event.resultIndex;i<event.results.length;i++){
+      const transcript=event.results[i][0]?.transcript||'';
+      if(event.results[i].isFinal) finalText+=' '+transcript;
+      else interimText+=' '+transcript;
+    }
+    const heard=(finalText+' '+interimText).toLocaleLowerCase('pt-BR')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+      .replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+
+    if(primorisWakeMode==='wake'){
+      if(/\bprimor(?:is|iz|es)\b|\bprimor\s+is\b/.test(heard)){
+        primorisWakeTriggered=true;
+        primorisWakeMode='command';
+        primorisWakeCommandStartedAt=Date.now();
+        voiceFinalText='';
+        primorisWakeStatus('Estou ouvindo. Pode falar.');
+        try{voiceRecognition.stop()}catch(error){}
+      }
+      return;
+    }
+
+    if(finalText.trim()) voiceFinalText=(voiceFinalText+' '+finalText).trim();
+    const input=document.getElementById('chatInput');
+    if(input) input.value=(voiceFinalText+' '+interimText).trim();
+    if(finalText.trim()){
+      clearTimeout(voiceStopTimer);
+      try{voiceRecognition.stop()}catch(error){}
+    }
+  };
+
+  voiceRecognition.onend=()=>{
+    voiceListening=false;
+    updateVoiceUI();
+    if(!primorisWakeEnabled || document.visibilityState==='hidden') return;
+
+    if(primorisWakeTriggered){
+      primorisWakeTriggered=false;
+      primorisWakeMode='command';
+      primorisWakeRestartTimer=setTimeout(()=>{
+        if(!primorisWakeEnabled || document.visibilityState==='hidden') return;
+        voiceFinalText='';
+        try{voiceRecognition.start();}
+        catch(error){
+          console.warn('PRIMORIS: falha ao iniciar captura do comando.',error);
+          primorisWakeMode='wake';
+          primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,900);
+        }
+      },500);
+      return;
+    }
+
+    if(primorisWakeMode==='command'){
+      const spoken=voiceFinalText.trim();
+      if(spoken){
+        const input=document.getElementById('chatInput');
+        const form=document.getElementById('chatForm');
+        if(input) input.value=spoken;
+        if(form) form.requestSubmit();
+        primorisWakeStatus('Pedido enviado. Pode chamar novamente.');
+      }else{
+        primorisWakeStatus('Não ouvi o pedido. Diga Primoris novamente.');
+      }
+      primorisWakeMode='wake';
+      voiceFinalText='';
+    }
+    primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,1000);
+  };
+
+  voiceRecognition.onerror=event=>{
+    console.warn('PRIMORIS reconhecimento automático:',event.error);
+    voiceListening=false;
+    updateVoiceUI();
+    if(event.error==='not-allowed'||event.error==='service-not-allowed'){
+      primorisWakeEnabled=false;
+      primorisWakeStatus('Microfone bloqueado. Autorize o microfone nas permissões do site.');
+    }else if(event.error==='audio-capture'){
+      primorisWakeStatus('Não foi possível acessar o microfone.');
+      primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,1800);
+    }else if(event.error!=='no-speech'&&event.error!=='aborted'){
+      primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,1300);
+    }
+  };
+  return true;
+}
+
+function primorisEnableWakeWord(){
+  if(primorisWakePermissionRequested || primorisWakeEnabled) return;
+  primorisWakePermissionRequested=true;
+  if(!voiceSupported()){
+    primorisWakeStatus('Reconhecimento automático não disponível neste navegador.');
+    return;
+  }
+  if(!navigator.mediaDevices?.getUserMedia){
+    primorisWakeStatus('Este navegador não oferece acesso ao microfone necessário.');
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{
+    stream.getTracks().forEach(track=>track.stop());
+    if(!primorisBindWakeRecognition()){
+      primorisWakeStatus('Não foi possível preparar o reconhecimento de voz.');
+      return;
+    }
+    primorisWakeEnabled=true;
+    primorisWakeStatus('Diga Primoris para começar a falar.');
+    primorisStartWakeRecognition();
+  }).catch(error=>{
+    console.warn('PRIMORIS: permissão do microfone não concedida.',error);
+    primorisWakePermissionRequested=false;
+    primorisWakeStatus('Permita o microfone nas configurações do navegador e recarregue a página.');
+  });
+}
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){
+    clearTimeout(primorisWakeRestartTimer);
+    if(voiceListening && voiceRecognition){try{voiceRecognition.stop()}catch(error){}}
+  }else if(primorisWakeEnabled){
+    primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,600);
+  }
+});
+window.addEventListener('pageshow',()=>{
+  if(primorisWakeEnabled) primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,600);
+});
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',primorisEnableWakeWord,{once:true});
+}else{
+  primorisEnableWakeWord();
+}
+</script>
+
 </body>
 </html>
 
