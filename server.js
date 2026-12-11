@@ -1815,6 +1815,53 @@ app.use((req, res) => {
   );
 });
 
+
+app.post("/api/owner/autonomy/think",requireOwner,async(req,res)=>{
+  res.set("Cache-Control","no-store");
+  if(!ownerSameOrigin(req))return res.status(403).json({error:"origin_rejected"});
+  if(!supabase)return res.status(503).json({error:"private_storage_unavailable",details:"O armazenamento privado não está disponível."});
+  try{
+    const result=await supabase.from("primoris_private_data").select("payload,revision").eq("id","primary").maybeSingle();
+    if(result.error)throw result.error;
+    if(!result.data||!result.data.payload||!result.data.payload.primoris)return res.status(409).json({error:"private_data_missing",details:"Os dados privados ainda não foram sincronizados."});
+    const source=result.data.payload.primoris;
+    const tasks=(Array.isArray(source.tasks)?source.tasks:[]).slice(-80).map(x=>({id:String(x.id||"").slice(0,80),title:String(x.title||"").slice(0,180),dueDate:String(x.dueDate||x.date||"").slice(0,30),dueTime:String(x.dueTime||"").slice(0,12),priority:String(x.priority||"media"),done:!!x.done}));
+    const events=(Array.isArray(source.events)?source.events:[]).slice(-80).map(x=>({id:String(x.id||"").slice(0,80),title:String(x.title||"").slice(0,180),date:String(x.date||"").slice(0,40)}));
+    const studies=(Array.isArray(source.studies)?source.studies:[]).slice(-30).map(x=>({title:String(x.title||"").slice(0,160),date:String(x.date||"").slice(0,30),kind:String(x.kind||"").slice(0,60),minutes:Number(x.minutes)||0}));
+    const compact={now:new Date().toISOString(),tasks,events,studies};
+    const prompt="Você é o planejador proativo do PRIMORIS. Analise os dados abaixo e identifique no máximo 3 ações úteis.\n"+
+      "Responda SOMENTE JSON: {\"summary\":\"resumo curto\",\"insights\":[{\"id\":\"id curto\",\"title\":\"título\",\"message\":\"recomendação objetiva\",\"priority\":\"low|medium|high\"}]}\n"+
+      "Use somente fatos dos dados. Não invente compromissos, datas ou objetivos. Priorize tarefas vencidas, compromissos próximos e continuidade dos estudos. Se não houver algo útil, retorne lista vazia. Não crie, edite, conclua ou exclua registros. Não recomende transações, envio de mensagens ou compartilhamento de dados.\n"+
+      JSON.stringify(compact);
+    const requested=String(req.body&&req.body.provider||"auto").toLowerCase();
+    const order=providerOrder(requested==="auto"?"auto":requested);
+    if(!order.length)return res.status(503).json({error:"ai_provider_unavailable",details:"Nenhum provedor de IA configurado."});
+    let answer=null,lastError=null;
+    for(const provider of order){
+      const attempt=await callTextProvider(provider,prompt,900);
+      if(attempt.ok&&attempt.text){answer={provider,text:attempt.text};break;}
+      lastError=attempt.body&&attempt.body.error&&attempt.body.error.message||"O provedor não retornou resposta válida.";
+    }
+    if(!answer)return res.status(502).json({error:"autonomy_ai_failed",details:String(lastError||"Análise automática não concluída.").slice(0,240)});
+    let raw=answer.text.trim();
+    raw=raw.replace(/^\u0060\u0060\u0060(?:json)?\s*/i,"").replace(/\s*\u0060\u0060\u0060$/,"");
+    const first=raw.indexOf("{"),last=raw.lastIndexOf("}");
+    if(first>=0&&last>first)raw=raw.slice(first,last+1);
+    let plan;
+    try{plan=JSON.parse(raw)}catch(e){return res.status(502).json({error:"autonomy_invalid_response",details:"A IA não retornou JSON válido."})}
+    const insights=(Array.isArray(plan.insights)?plan.insights:[]).slice(0,3).map((item,index)=>({
+      id:String(item&&item.id||("insight-"+index)).replace(/[^a-z0-9_-]/gi,"").slice(0,48)||("insight-"+index),
+      title:String(item&&item.title||"Sugestão do PRIMORIS").trim().slice(0,100),
+      message:String(item&&item.message||"").trim().slice(0,360),
+      priority:["low","medium","high"].includes(String(item&&item.priority))?String(item.priority):"low"
+    })).filter(item=>item.title&&item.message);
+    res.json({ok:true,provider:answer.provider,generatedAt:compact.now,summary:String(plan.summary||"Análise concluída.").slice(0,240),insights});
+  }catch(error){
+    console.error("PRIMORIS autonomy think:",String(error&&error.message||error).slice(0,180));
+    res.status(503).json({error:"autonomy_cycle_failed",details:"Não foi possível concluir o ciclo de análise."});
+  }
+});
+
 // =====================================================
 // SERVIDOR
 // =====================================================

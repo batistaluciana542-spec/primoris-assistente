@@ -4735,6 +4735,66 @@ if(document.readyState==='loading'){
 })();
 </script>
 
+
+<script id="primoris-autonomous-cycle-v1">
+(function(){
+  const LAST_KEY='primoris_autonomy_last_cycle_v1';
+  const CYCLE_INTERVAL=60*60*1000;
+  let busy=false,cycleTimer=null,localTimer=null;
+  async function runCycle(force){
+    if(busy||!ownerAuthenticated||!ownerCloudReady||document.visibilityState!=='visible')return;
+    let last=0;try{last=Number(localStorage.getItem(LAST_KEY)||0)}catch(_){}
+    if(!force&&Date.now()-last<CYCLE_INTERVAL)return;
+    busy=true;
+    try{
+      const provider=typeof getAIProvider==='function'?getAIProvider():'auto';
+      const response=await fetch('/api/owner/autonomy/think',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.details||result.error||('HTTP '+response.status));
+      try{localStorage.setItem(LAST_KEY,String(Date.now()))}catch(_){}
+      const insights=Array.isArray(result.insights)?result.insights.slice(0,3):[];
+      let added=0;
+      insights.forEach(item=>{
+        const sourceId='autonomy:'+new Date().toISOString().slice(0,10)+':'+String(item.id||item.title);
+        const key=typeof notificationKey==='function'?notificationKey('autonomy',sourceId):'autonomy:'+sourceId;
+        if((data.notifications||[]).some(n=>n.key===key))return;
+        if(typeof addSmartNotification==='function'){
+          addSmartNotification('autonomy',String(item.title||'Sugestão do PRIMORIS'),String(item.message||''),sourceId);
+          added++;
+        }
+      });
+      if(added&&typeof renderDashboardNotifications==='function')renderDashboardNotifications();
+      if(added&&typeof toast==='function')toast('PRIMORIS concluiu uma análise proativa.');
+      window.primorisAutonomyStatus={ok:true,generatedAt:result.generatedAt,insights:insights.length,added};
+    }catch(error){
+      console.warn('PRIMORIS ciclo autônomo:',error&&error.message||error);
+      window.primorisAutonomyStatus={ok:false,error:String(error&&error.message||error).slice(0,180)};
+    }finally{busy=false}
+  }
+  function start(){
+    if(cycleTimer)clearInterval(cycleTimer);
+    if(localTimer)clearInterval(localTimer);
+    runCycle(false);
+    cycleTimer=setInterval(()=>runCycle(false),15*60*1000);
+    localTimer=setInterval(()=>{
+      if(document.visibilityState==='visible'&&ownerAuthenticated&&typeof checkSmartNotifications==='function')checkSmartNotifications();
+    },5*60*1000);
+  }
+  window.runPrimorisAutonomyCycle=()=>runCycle(true);
+  const originalStart=window.startPrimorisOwnerPolling;
+  if(typeof originalStart==='function'){
+    window.startPrimorisOwnerPolling=function(){
+      const result=originalStart.apply(this,arguments);
+      start();
+      return result;
+    };
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible'&&ownerAuthenticated)runCycle(false);
+  });
+})();
+</script>
+
 </body>
 </html>
 
