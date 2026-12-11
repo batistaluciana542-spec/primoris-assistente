@@ -3336,7 +3336,9 @@ function startPrimorisAudioVisualizer(audio){
 }
 /* Voz principal pelo serviço configurado no servidor. */
 async function speakWithElevenLabs(clean, voiceModeState){
+  let wakePausedForSpeech=false;
   try{
+    if(typeof primorisPauseWakeForSpeech==='function')wakePausedForSpeech=primorisPauseWakeForSpeech();
     if(voiceModeState?.pauseRecognition&&primorisVoiceModeActive&&voiceListening){
       voicePausedForSpeech=true;voiceManualStop=true;voiceFinalText='';
       try{voiceRecognition?.stop()}catch(e){}
@@ -3372,6 +3374,7 @@ async function speakWithElevenLabs(clean, voiceModeState){
       if(orb){orb.style.transform='scale(1)';orb.style.filter=''}
       if(voiceStatus){voiceStatus.textContent='🎙️ Microfone pronto';voiceStatus.classList.remove('voice-speaking')}
       if(status)status.textContent='ORION pronto';
+      if(wakePausedForSpeech&&typeof primorisResumeWakeAfterSpeech==='function')primorisResumeWakeAfterSpeech();
       if(primorisVoiceModeActive&&voicePausedForSpeech){
         voicePausedForSpeech=false;voiceManualStop=false;voiceFinalText='';
         clearTimeout(voiceRestartTimer);voiceRestartTimer=setTimeout(()=>{if(primorisVoiceModeActive&&!voiceListening){try{voiceRecognition?.start()}catch(e){}}},300);
@@ -3384,12 +3387,14 @@ async function speakWithElevenLabs(clean, voiceModeState){
       console.warn('ElevenLabs audio:',msg);
       const status=document.getElementById('voiceSettingsStatus');
       if(status)status.textContent=msg;
+      if(wakePausedForSpeech&&typeof primorisResumeWakeAfterSpeech==='function')primorisResumeWakeAfterSpeech();
     };
     await audio.play();
     setSpeakingOrb(true,false);
     startPrimorisAudioVisualizer(audio);
     return true;
   }catch(e){
+    if(wakePausedForSpeech&&typeof primorisResumeWakeAfterSpeech==='function')primorisResumeWakeAfterSpeech();
     setSpeakingOrb(false);
     stopPrimorisAudioVisualizer();
     const message=String(e?.message||e||'Falha desconhecida');
@@ -4088,11 +4093,31 @@ document.addEventListener('DOMContentLoaded',function(){
 <script id="primoris-wake-word-js">
 /* Ativação por voz: requer permissão de microfone e página em primeiro plano. */
 let primorisWakeEnabled=false;
+let primorisSpeechPlaybackActive=false;
 let primorisWakeMode='wake';
 let primorisWakeTriggered=false;
 let primorisWakeRestartTimer=null;
 let primorisWakePermissionRequested=false;
 let primorisWakeCommandStartedAt=0;
+
+function primorisPauseWakeForSpeech(){
+  if(!primorisWakeEnabled)return false;
+  primorisSpeechPlaybackActive=true;
+  clearTimeout(primorisWakeRestartTimer);
+  voiceManualStop=true;
+  if(voiceListening&&voiceRecognition){try{voiceRecognition.stop()}catch(error){}}
+  return true;
+}
+
+function primorisResumeWakeAfterSpeech(){
+  if(!primorisSpeechPlaybackActive)return;
+  primorisSpeechPlaybackActive=false;
+  if(!primorisWakeEnabled||document.visibilityState==='hidden')return;
+  voiceManualStop=false;
+  voiceFinalText='';
+  clearTimeout(primorisWakeRestartTimer);
+  primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,650);
+}
 
 function primorisWakeStatus(message){
   const status=document.getElementById('voiceStatus');
@@ -4104,7 +4129,7 @@ function primorisWakeStatus(message){
 }
 
 function primorisStartWakeRecognition(){
-  if(!primorisWakeEnabled || document.visibilityState==='hidden' || !voiceSupported()) return;
+  if(!primorisWakeEnabled || primorisSpeechPlaybackActive || document.visibilityState==='hidden' || !voiceSupported()) return;
   if(!voiceRecognition && !initVoiceRecognition()) return;
   if(voiceListening) return;
   clearTimeout(primorisWakeRestartTimer);
@@ -4156,7 +4181,7 @@ function primorisBindWakeRecognition(){
   voiceRecognition.onend=()=>{
     voiceListening=false;
     updateVoiceUI();
-    if(!primorisWakeEnabled || document.visibilityState==='hidden') return;
+    if(!primorisWakeEnabled || document.visibilityState==='hidden' || primorisSpeechPlaybackActive) return;
 
     if(primorisWakeTriggered){
       primorisWakeTriggered=false;
@@ -4198,10 +4223,10 @@ function primorisBindWakeRecognition(){
     if(event.error==='not-allowed'||event.error==='service-not-allowed'){
       primorisWakeEnabled=false;
       primorisWakeStatus('Microfone bloqueado. Autorize o microfone nas permissões do site.');
-    }else if(event.error==='audio-capture'){
+    }else if(event.error==='audio-capture'&&!primorisSpeechPlaybackActive){
       primorisWakeStatus('Não foi possível acessar o microfone.');
       primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,1800);
-    }else if(event.error!=='no-speech'&&event.error!=='aborted'){
+    }else if(!primorisSpeechPlaybackActive&&event.error!=='no-speech'&&event.error!=='aborted'){
       primorisWakeRestartTimer=setTimeout(primorisStartWakeRecognition,1300);
     }
   };
