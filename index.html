@@ -3334,6 +3334,59 @@ function startPrimorisAudioVisualizer(audio){
     primorisAudioContext.resume().then(()=>{primorisOrbFrame=requestAnimationFrame(animate)}).catch(()=>{});
   }catch(e){console.warn('Visualizador de áudio:',e);stopPrimorisAudioVisualizer();}
 }
+/* Reação suave da esfera à intensidade real da voz reproduzida. */
+function startPrimorisOrbAudioReactive(audio,orb){
+  if(!audio||!orb)return ()=>{};
+  let context=null,frame=0,stopped=false,level=0,lastTime=0;
+  try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)return ()=>{};
+    context=new AudioCtx();
+    const analyser=context.createAnalyser();
+    analyser.fftSize=512;
+    analyser.smoothingTimeConstant=.82;
+    const source=context.createMediaElementSource(audio);
+    source.connect(analyser);
+    analyser.connect(context.destination);
+    const samples=new Uint8Array(analyser.fftSize);
+    const animate=(now)=>{
+      if(stopped||audio.paused||audio.ended)return;
+      frame=requestAnimationFrame(animate);
+      if(now-lastTime<16)return;
+      lastTime=now;
+      analyser.getByteTimeDomainData(samples);
+      let sum=0,peak=0;
+      for(let i=0;i<samples.length;i++){
+        const v=(samples[i]-128)/128;
+        sum+=v*v;
+        peak=Math.max(peak,Math.abs(v));
+      }
+      const rms=Math.sqrt(sum/samples.length);
+      const target=Math.max(0,Math.min(1,(rms-.008)*8.5,peak*.72));
+      level+=(target-level)*(target>level?.19:.085);
+      primorisOrbAudioLevel=level;
+      primorisOrbPulse=Math.max(primorisOrbPulse,level*.72);
+      const scale=1.012+level*.22;
+      orb.style.transform='scale('+scale.toFixed(3)+')';
+      orb.style.filter='brightness('+(1+level*.42).toFixed(2)+') drop-shadow(0 0 '+Math.round(24+level*42)+'px rgba(84,225,255,.78))';
+    };
+    context.resume().then(()=>{if(!stopped)frame=requestAnimationFrame(animate)}).catch(()=>{});
+  }catch(error){
+    console.warn('Reação de áudio da esfera indisponível:',error);
+    if(context){try{context.close()}catch(_){}}
+    context=null;
+  }
+  return ()=>{
+    if(stopped)return;
+    stopped=true;
+    if(frame)cancelAnimationFrame(frame);
+    primorisOrbAudioLevel=0;
+    primorisOrbPulse=0;
+    orb.style.transform='scale(1)';
+    orb.style.filter='';
+    if(context){try{context.close()}catch(_){}}
+  };
+}
 /* Voz principal pelo serviço configurado no servidor. */
 async function speakWithElevenLabs(clean, voiceModeState){
   let wakePausedForSpeech=false;
@@ -3366,7 +3419,9 @@ async function speakWithElevenLabs(clean, voiceModeState){
     const url=URL.createObjectURL(blob);
     const audio=new Audio(url);
     window.__primorisElevenAudio=audio;
+    const stopOrbAudioReactive=startPrimorisOrbAudioReactive(audio,orb);
     audio.onended=()=>{
+      stopOrbAudioReactive();
       setSpeakingOrb(false);
       stopPrimorisAudioVisualizer();
       URL.revokeObjectURL(url);window.__primorisElevenAudio=null;
@@ -3381,6 +3436,7 @@ async function speakWithElevenLabs(clean, voiceModeState){
       }
     };
     audio.onerror=()=>{
+      stopOrbAudioReactive();
       setSpeakingOrb(false);
       stopPrimorisAudioVisualizer();
       const msg='O navegador não conseguiu reproduzir o áudio do serviço de voz configurado.';
@@ -3394,6 +3450,7 @@ async function speakWithElevenLabs(clean, voiceModeState){
     startPrimorisAudioVisualizer(audio);
     return true;
   }catch(e){
+    if(typeof stopOrbAudioReactive==='function')stopOrbAudioReactive();
     if(wakePausedForSpeech&&typeof primorisResumeWakeAfterSpeech==='function')primorisResumeWakeAfterSpeech();
     setSpeakingOrb(false);
     stopPrimorisAudioVisualizer();
