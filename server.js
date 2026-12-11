@@ -1128,7 +1128,19 @@ app.post("/api/ai", async (req,res)=>{
       contextJson=JSON.stringify(safeContext);
     }
     const prompt=`Você é o PRIMORIS, assistente pessoal inteligente.\nResponda em português do Brasil com clareza, precisão e continuidade conversacional. Considere a mensagem atual, as mensagens recentes e as memórias relevantes como um único contexto. Não repita perguntas já respondidas no histórico. Diferencie fatos confirmados de inferências. Não invente dados, fontes, compromissos, valores ou ações executadas. Quando o pedido estiver ambíguo, pergunte somente o dado essencial que falta. Quando uma ação depender de uma ferramenta, informe que ainda não foi executada até receber confirmação real. Use o nome da pessoa apenas quando estiver explicitamente presente no perfil.\nMEMÓRIAS RELEVANTES: ${JSON.stringify(memories)}\nCONTEXTO E HISTÓRICO RECENTE: ${contextJson}\nMENSAGEM ATUAL: ${message.slice(0,8000)}`;
-    const requested=String(req.body?.provider||"openai").toLowerCase();
+    
+     const auditStarted=Date.now();
+     const auditEnabled=ownerSessionValid(req);
+     const originalJson=res.json.bind(res);
+     res.json=function(payload){
+       if(auditEnabled){
+         const failed=!!(payload&&payload.error);
+         persistAutonomyLog({eventType:"assistant_response",status:failed?"failed":"completed",provider:payload&&payload.providerId||payload&&payload.provider,model:payload&&payload.model,title:message.slice(0,150)||"Conversa com PRIMORIS",inputText:prompt,outputText:JSON.stringify(payload),generatedCode:typeof payload.text==="string"?(payload.text.match(/\x60\x60\x60(?:[a-z0-9_-]+)?\\s*[\\s\\S]*?\x60\x60\x60/gi)||[]).join("\\n"):"",durationMs:Date.now()-auditStarted}).catch(()=>{});
+       }
+       return originalJson(payload);
+     };
+
+     const requested=String(req.body?.provider||"openai").toLowerCase();
     const order=providerOrder(requested==="auto"?"auto":(["openai","openrouter","gemini","groq","cloudflare"].includes(requested)?requested:"openai"));
     let last=null;
     for(const provider of order){
@@ -1151,6 +1163,16 @@ app.post("/api/ai", async (req,res)=>{
 // para manter os dados locais e não expor o armazenamento do usuário ao servidor.
 app.post("/api/ai/action", async (req,res)=>{
   const message=String(req.body?.message||"").trim();
+  const actionAuditStarted=Date.now();
+  const actionAuditEnabled=ownerSessionValid(req);
+  const actionOriginalJson=res.json.bind(res);
+  res.json=function(payload){
+    if(actionAuditEnabled){
+      const failed=!!(payload&&payload.error);
+      persistAutonomyLog({eventType:"action_interpretation",status:failed?"failed":"completed",title:"Interpretação de comando: "+message.slice(0,120),inputText:message,outputText:JSON.stringify(payload),resultJson:payload&&typeof payload==="object"?payload:null,durationMs:Date.now()-actionAuditStarted}).catch(()=>{});
+    }
+    return actionOriginalJson(payload);
+  };
   if(!message)return res.status(400).json({error:"message_required"});
   const q=message.toLocaleLowerCase("pt-BR");
   const titleFrom=(patterns)=>{
@@ -1816,8 +1838,72 @@ app.use((req, res) => {
 });
 
 
+
+function autonomyAuditText(value,maxLength){
+  return String(value==null?"":value)
+    .replace(/(api[_-]?key|authorization|cookie|password|secret|token)([^a-z0-9]{1,4})[^\s,"'}]+/gi,"$1$2[REDACTED]")
+    .slice(0,maxLength);
+}
+async function persistAutonomyLog(entry){
+  if(!supabase)return {ok:false,reason:"supabase_unavailable"};
+  try{
+    const record={
+      event_type:String(entry.eventType||"analysis").slice(0,40),
+      status:String(entry.status||"completed").slice(0,24),
+      provider:entry.provider?String(entry.provider).slice(0,40):null,
+      model:entry.model?String(entry.model).slice(0,120):null,
+      title:autonomyAuditText(entry.title||"Atividade do PRIMORIS",180),
+      input_text:autonomyAuditText(entry.inputText,40000),
+      output_text:autonomyAuditText(entry.outputText,40000),
+      generated_code:autonomyAuditText(entry.generatedCode,60000),
+      result_json:entry.resultJson&&typeof entry.resultJson==="object"?entry.resultJson:null,
+      error_text:autonomyAuditText(entry.errorText,4000),
+      duration_ms:Number.isFinite(Number(entry.durationMs))?Math.max(0,Math.min(3600000,Number(entry.durationMs))):null
+    };
+    const {data,error}=await supabase.from("primoris_autonomy_logs").insert(record).select("id,created_at").single();
+    if(error)throw error;
+    return {ok:true,id:data.id,createdAt:data.created_at};
+  }catch(error){
+    console.error("PRIMORIS autonomy audit write:",String(error&&error.message||error).slice(0,180));
+    return {ok:false,reason:"audit_storage_failed"};
+  }
+}
+app.get("/api/owner/autonomy/logs",requireOwner,async(req,res)=>{
+  res.set("Cache-Control","no-store");
+  if(!ownerSameOrigin(req))return res.status(403).json({error:"origin_rejected"});
+  if(!supabase)return res.status(503).json({error:"private_storage_unavailable"});
+  const limit=Math.max(1,Math.min(100,Number(req.query.limit)||50));
+  const offset=Math.max(0,Math.min(10000,Number(req.query.offset)||0));
+  try{
+    const {data,error}=await supabase.from("primoris_autonomy_logs")
+      .select("id,event_type,status,provider,model,title,input_text,output_text,generated_code,result_json,error_text,duration_ms,created_at")
+      .order("created_at",{ascending:false}).range(offset,offset+limit-1);
+    if(error)throw error;
+    const rows=data||[];
+    res.json({ok:true,logs:rows,offset,limit,hasMore:rows.length===limit});
+  }catch(error){
+    console.error("PRIMORIS autonomy audit read:",String(error&&error.message||error).slice(0,180));
+    res.status(503).json({error:"autonomy_logs_unavailable",details:"O histórico ainda não está disponível. Verifique a migração da tabela de auditoria."});
+  }
+});
+app.post("/api/owner/autonomy/logs",requireOwner,async(req,res)=>{
+  if(!ownerSameOrigin(req))return res.status(403).json({error:"origin_rejected"});
+  const body=req.body||{};
+  const allowed=["analysis","assistant_response","action_interpretation","action","tool","code_execution","error"];
+  const eventType=allowed.includes(String(body.eventType))?String(body.eventType):"action";
+  const status=["started","completed","failed","blocked"].includes(String(body.status))?String(body.status):"completed";
+  const saved=await persistAutonomyLog({
+    eventType,status,provider:body.provider,model:body.model,title:body.title,
+    inputText:body.inputText,outputText:body.outputText,generatedCode:body.generatedCode,
+    resultJson:body.resultJson,errorText:body.errorText,durationMs:body.durationMs
+  });
+  if(!saved.ok)return res.status(503).json({error:"autonomy_log_write_failed",details:"A atividade ocorreu, mas não foi possível gravar o registro técnico na nuvem."});
+  res.status(201).json({ok:true,logId:saved.id,createdAt:saved.createdAt});
+});
+
 app.post("/api/owner/autonomy/think",requireOwner,async(req,res)=>{
   res.set("Cache-Control","no-store");
+  const cycleStarted=Date.now();
   if(!ownerSameOrigin(req))return res.status(403).json({error:"origin_rejected"});
   if(!supabase)return res.status(503).json({error:"private_storage_unavailable",details:"O armazenamento privado não está disponível."});
   try{
@@ -1835,27 +1921,37 @@ app.post("/api/owner/autonomy/think",requireOwner,async(req,res)=>{
       JSON.stringify(compact);
     const requested=String(req.body&&req.body.provider||"auto").toLowerCase();
     const order=providerOrder(requested==="auto"?"auto":requested);
-    if(!order.length)return res.status(503).json({error:"ai_provider_unavailable",details:"Nenhum provedor de IA configurado."});
+    if(!order.length){
+      const audit=await persistAutonomyLog({eventType:"analysis",status:"failed",provider:requested,title:"Ciclo de análise não iniciado",inputText:prompt,errorText:"Nenhum provedor de IA configurado.",durationMs:Date.now()-cycleStarted});
+      return res.status(503).json({error:"ai_provider_unavailable",details:"Nenhum provedor de IA configurado.",auditLogSaved:audit.ok});
+    }
     let answer=null,lastError=null;
     for(const provider of order){
       const attempt=await callTextProvider(provider,prompt,900);
       if(attempt.ok&&attempt.text){answer={provider,text:attempt.text};break;}
       lastError=attempt.body&&attempt.body.error&&attempt.body.error.message||"O provedor não retornou resposta válida.";
     }
-    if(!answer)return res.status(502).json({error:"autonomy_ai_failed",details:String(lastError||"Análise automática não concluída.").slice(0,240)});
+    if(!answer){
+      const audit=await persistAutonomyLog({eventType:"analysis",status:"failed",provider:requested,title:"Falha na análise proativa",inputText:prompt,errorText:String(lastError||"Análise automática não concluída."),durationMs:Date.now()-cycleStarted});
+      return res.status(502).json({error:"autonomy_ai_failed",details:String(lastError||"Análise automática não concluída.").slice(0,240),auditLogSaved:audit.ok});
+    }
     let raw=answer.text.trim();
     raw=raw.replace(/^\u0060\u0060\u0060(?:json)?\s*/i,"").replace(/\s*\u0060\u0060\u0060$/,"");
     const first=raw.indexOf("{"),last=raw.lastIndexOf("}");
     if(first>=0&&last>first)raw=raw.slice(first,last+1);
     let plan;
-    try{plan=JSON.parse(raw)}catch(e){return res.status(502).json({error:"autonomy_invalid_response",details:"A IA não retornou JSON válido."})}
+    try{plan=JSON.parse(raw)}catch(e){
+      const audit=await persistAutonomyLog({eventType:"analysis",status:"failed",provider:answer.provider,model:providerModel(answer.provider),title:"Resposta da IA fora do formato esperado",inputText:prompt,outputText:answer.text,errorText:"A IA não retornou JSON válido.",durationMs:Date.now()-cycleStarted});
+      return res.status(502).json({error:"autonomy_invalid_response",details:"A IA não retornou JSON válido.",auditLogSaved:audit.ok});
+    }
     const insights=(Array.isArray(plan.insights)?plan.insights:[]).slice(0,3).map((item,index)=>({
       id:String(item&&item.id||("insight-"+index)).replace(/[^a-z0-9_-]/gi,"").slice(0,48)||("insight-"+index),
       title:String(item&&item.title||"Sugestão do PRIMORIS").trim().slice(0,100),
       message:String(item&&item.message||"").trim().slice(0,360),
       priority:["low","medium","high"].includes(String(item&&item.priority))?String(item.priority):"low"
     })).filter(item=>item.title&&item.message);
-    res.json({ok:true,provider:answer.provider,generatedAt:compact.now,summary:String(plan.summary||"Análise concluída.").slice(0,240),insights});
+    const audit=await persistAutonomyLog({eventType:"analysis",status:"completed",provider:answer.provider,model:providerModel(answer.provider),title:String(plan.summary||"Análise proativa").slice(0,180),inputText:prompt,outputText:answer.text,resultJson:{generatedAt:compact.now,insights},durationMs:Date.now()-cycleStarted});
+    res.json({ok:true,provider:answer.provider,generatedAt:compact.now,summary:String(plan.summary||"Análise concluída.").slice(0,240),insights,auditLogSaved:audit.ok,logId:audit.id||null});
   }catch(error){
     console.error("PRIMORIS autonomy think:",String(error&&error.message||error).slice(0,180));
     res.status(503).json({error:"autonomy_cycle_failed",details:"Não foi possível concluir o ciclo de análise."});
