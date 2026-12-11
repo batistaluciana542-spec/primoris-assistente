@@ -3139,11 +3139,11 @@ function initPrimorisMainEyeParticles(){
   const voiceEnergy=Math.max(audioLevel*.68,speechPulse*.58);
   t+=.018+voiceEnergy*.045;
   const target=active?Math.min(.72,voiceEnergy*.82):.012;
-  level+=(target-level)*(active?.095:.045);
+  level+=(target-level)*(active?.055:.045);
   primorisOrbPulse*=.955;
   ctx.clearRect(0,0,w,h);
   const cx=w/2,cy=h/2,unit=Math.min(w,h);
-  const beat=active?(1+level*.075+speechPulse*.012):1;
+  const beat=active?(1+level*.24+speechPulse*.045):1;
   ctx.save();
   ctx.globalCompositeOperation='screen';
   // Filamentos orbitais irregulares, com centro vazado como na referência.
